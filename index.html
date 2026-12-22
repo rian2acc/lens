@@ -414,10 +414,6 @@ $('maxr').addEventListener('input',(e)=>{state.maxResults=parseInt(e.target.valu
 $('autor').addEventListener('change',(e)=>{state.autoRate=e.target.checked;Storage.save();});
 $('sound').addEventListener('change',()=>Storage.save());
 $('speech').addEventListener('change',()=>Storage.save());
-$('panel-toggle')&&0;
-
-// panel toggle button (topbar has no separate button; use diag? add toggle via brand click)
-$('brand')&&0;
 // Add a small panel toggle: clicking brand opens panel
 document.querySelector('.brand').addEventListener('click',()=>setPanel(!state.panelOpen));
 document.querySelector('.brand').style.cursor='pointer';
