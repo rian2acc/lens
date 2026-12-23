@@ -634,7 +634,7 @@ const CAT_LOOKUP=(()=>{const m={};const known=new Set([...Object.keys(OBJ365_DE)
 const MODELS={s:'onnx-community/dfine_s_obj365-ONNX',m:'onnx-community/dfine_m_obj365-ONNX',l:'onnx-community/dfine_l_obj365-ONNX',x:'onnx-community/dfine_x_obj365-ONNX'};
 
 const ERR_KEY='lens.errlog.v1';
-const state={running:false,starting:false,switching:false,panelOpen:false,facingMode:'environment',engine:'dfine',modelSize:'s',dtypePref:'auto',device:'CPU',dtype:'-',worker:null,workerReady:false,workerLoading:false,reqId:0,pendingReq:0,detectStart:0,lastDetectW:640,lastDetectH:480,detector:null,detectRaf:0,lastDetect:0,detecting:false,needRestart:false,boxes:[],tracks:[],nextTrackId:1,counts:{},counterText:'',canvasW:0,canvasH:0,canvasDpr:0,theme:'dark',mirror:false,scoreThreshold:0.5,maxResults:10,cameraId:'',searchTarget:null,drawMode:null,zones:[],lines:[],rules:[],history:[],heatmap:false,heatmapGrid:null,autoRate:true,frameSkip:1,frameCounter:0,uploadMode:null,uploadedVideo:null,imgSource:null,drawPoints:[],drawRect:null,undoStack:[],selectedZone:null,dragState:null,imgMode:false,emptyFrames:0,chartPoints:[],lastChartSample:0,lastFrameTime:0,fps:0,processingMs:0,detectCount:0,detectCountStart:0,detectsPerSec:0,onboardingSeen:false,toastTimer:null,benchRunning:false,detectTimer:null,detectFails:0,lastResultAt:0,lastError:'',firstResultToasted:false,badCombos:[],whitelist:[],boxesAt:0,detSig:null,reqSig:null,trackAt:0,sceneBad:0,sigCanvas:null,boxShift:{x:0,y:0},hint:''};
+const state={running:false,starting:false,switching:false,panelOpen:false,facingMode:'environment',engine:'dfine',modelSize:'s',dtypePref:'auto',device:'CPU',dtype:'-',worker:null,workerReady:false,workerLoading:false,reqId:0,pendingReq:0,detectStart:0,lastDetectW:640,lastDetectH:480,detector:null,detectRaf:0,lastDetect:0,detecting:false,needRestart:false,boxes:[],tracks:[],nextTrackId:1,counts:{},counterText:'',canvasW:0,canvasH:0,canvasDpr:0,theme:'dark',mirror:false,scoreThreshold:0.5,maxResults:10,cameraId:'',searchTarget:null,drawMode:null,zones:[],lines:[],rules:[],history:[],heatmap:false,heatmapGrid:null,autoRate:true,frameSkip:1,frameCounter:0,uploadMode:null,uploadedVideo:null,imgSource:null,drawPoints:[],drawRect:null,undoStack:[],selectedZone:null,dragState:null,imgMode:false,emptyFrames:0,chartPoints:[],lastChartSample:0,lastFrameTime:0,fps:0,processingMs:0,detectCount:0,detectCountStart:0,detectsPerSec:0,onboardingSeen:false,toastTimer:null,benchRunning:false,detectTimer:null,detectFails:0,lastResultAt:0,lastError:'',firstResultToasted:false,badCombos:[],whitelist:[],boxesAt:0,detSig:null,reqSig:null,trackAt:0,sceneBad:0,sigCanvas:null,boxShift:{x:0,y:0},hint:'',liveMs:0,detailMs:0,trackCanvas:null,lastPredictTime:0,switchReason:''};
 const $=(id)=>document.getElementById(id);
 const video=$('video'), canvas=$('canvas'), ctx=canvas.getContext('2d'), stage=$('stage');
 
@@ -649,15 +649,15 @@ save(){try{const s={theme:state.theme,mirror:state.mirror,scoreThreshold:state.s
 load(){try{const s=JSON.parse(localStorage.getItem(this.keys.settings)||'{}');if(s.theme)state.theme=s.theme;if(typeof s.mirror==='boolean')state.mirror=s.mirror;if(typeof s.scoreThreshold==='number')state.scoreThreshold=s.scoreThreshold;if(typeof s.maxResults==='number')state.maxResults=s.maxResults;if(typeof s.heatmap==='boolean')state.heatmap=s.heatmap;if(typeof s.autoRate==='boolean')state.autoRate=s.autoRate;if(typeof s.sound==='boolean')$('sound').checked=s.sound;if(typeof s.speech==='boolean')$('speech').checked=s.speech;if(typeof s.onboardingSeen==='boolean')state.onboardingSeen=s.onboardingSeen;if(s.engine)state.engine=s.engine;if(s.modelSize)state.modelSize=s.modelSize;if(s.dtypePref)state.dtypePref=s.dtypePref;if(Array.isArray(s.whitelist))state.whitelist=s.whitelist.filter(k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(CAT_LOOKUP,k));}catch(e){}try{const z=JSON.parse(localStorage.getItem(this.keys.zones)||'{}');state.zones=z.zones||[];state.lines=z.lines||[];}catch(e){}try{state.rules=JSON.parse(localStorage.getItem(this.keys.rules)||'[]');}catch(e){}try{state.history=JSON.parse(localStorage.getItem(this.keys.history)||'[]');}catch(e){}}};
 const WL_ITEMS=(()=>{const m={};for(const c of CATEGORIES)m[c.id]=[];for(const k in CAT_LOOKUP){const cid=CAT_LOOKUP[k];if(m[cid])m[cid].push(k);}for(const c of CATEGORIES)m[c.id].sort((a,b)=>deName(a).localeCompare(deName(b),'de'));return m;})();
 const wlOpen=new Set();
-function wlPass(label){return state.whitelist.includes(String(label||'').toLowerCase());}
+function wlPass(label){if(!state.whitelist.length)return true;return state.whitelist.includes(String(label||'').toLowerCase());}
 function nmsDets(dets,iouThr=0.55){const out=[];for(const d of dets){let keep=true;for(const o of out){if(o.class===d.class&&Tracker.iou(o.box,d.box)>iouThr){keep=false;break;}}if(keep)out.push(d);}return out;}
-function hintFor(raw,shown){if(shown>0)return '';if(!state.whitelist.length)return 'Nichts in Gesucht gewählt';const T=state.scoreThreshold;let blocked=0;for(const d of (raw||[])){if(d.score>=T&&!wlPass(d.class))blocked++;}return blocked?blocked+' erkannt · nicht in Gesucht':'';}
+function hintFor(raw,shown){if(shown>0)return '';if(!state.whitelist.length)return '';const T=state.scoreThreshold;let blocked=0;for(const d of (raw||[])){if(d.score>=T&&!wlPass(d.class))blocked++;}return blocked?blocked+' erkannt · nicht in Gesucht':'';}
 function filterDets(raw){const list=(raw||[]).filter(d=>d.score>=state.scoreThreshold&&wlPass(d.class)).sort((a,b)=>b.score-a.score);return nmsDets(list).slice(0,state.maxResults);}
 function liveDets(raw){const T=state.scoreThreshold,floor=Math.max(0.05,T-0.15);const prev=state.boxes||[];const cand=nmsDets((raw||[]).filter(d=>wlPass(d.class)&&d.score>=floor).sort((a,b)=>b.score-a.score));const out=cand.filter(d=>d.score>=T);for(const p of prev){if(out.some(o=>o.class===p.class&&Tracker.iou(o.box,p.box)>=0.4))continue;let best=null,bestIou=0.4;for(const d of cand){if(d.class!==p.class||d.score>=T)continue;const v=Tracker.iou(d.box,p.box);if(v>bestIou){bestIou=v;best=d;}}if(best)out.push({...best,box:{...best.box}});}out.sort((a,b)=>b.score-a.score);return out.slice(0,state.maxResults);}
-function updateFilterUi(){const n=state.whitelist.length;const fb=$('filterbtn');if(fb){fb.textContent=n?'Gesucht ('+n+')':'Gesucht';fb.classList.toggle('on',n>0);}const sum=$('wlsum');if(sum)sum.textContent=n?(n===1?'1 Ding gewählt':n+' Dinge gewählt'):'Nichts gewählt – es wird nichts angezeigt.';}
+function updateFilterUi(){const n=state.whitelist.length;const fb=$('filterbtn');if(fb){fb.textContent=n?'Gesucht ('+n+')':'Gesucht';fb.classList.toggle('on',n>0);}const sum=$('wlsum');if(sum)sum.textContent=n?(n===1?'1 Ding gewählt':n+' Dinge gewählt'):'Kein Filter – alles wird erkannt.';}
 function renderWl(){const el=$('wlcats');if(!el)return;el.innerHTML='';for(const c of CATEGORIES){const items=WL_ITEMS[c.id]||[];if(!items.length)continue;const selCount=items.filter(k=>state.whitelist.includes(k)).length;const wrap=document.createElement('div');wrap.className='wlcat';const head=document.createElement('div');head.className='wlcat-head';const cat=document.createElement('button');cat.type='button';cat.className='chip'+(selCount===items.length?' on':(selCount>0?' part':''));cat.textContent=c.name;cat.setAttribute('aria-pressed',selCount===items.length?'true':'false');cat.addEventListener('click',()=>{const cur=state.whitelist.slice();if(selCount===items.length){for(const k of items){const i=cur.indexOf(k);if(i>=0)cur.splice(i,1);}}else{for(const k of items)if(!cur.includes(k))cur.push(k);}setWhitelist(cur);});const exp=document.createElement('button');exp.type='button';exp.className='wl-expand';exp.setAttribute('aria-expanded',wlOpen.has(c.id)?'true':'false');exp.setAttribute('aria-label',c.name+' einzelne Dinge');exp.textContent=selCount+'/'+items.length+(wlOpen.has(c.id)?' ▴':' ▾');exp.addEventListener('click',()=>{if(wlOpen.has(c.id))wlOpen.delete(c.id);else wlOpen.add(c.id);renderWl();});head.appendChild(cat);head.appendChild(exp);wrap.appendChild(head);if(wlOpen.has(c.id)){const list=document.createElement('div');list.className='chips wlitems';for(const k of items){const b=document.createElement('button');b.type='button';const on=state.whitelist.includes(k);b.className='chip'+(on?' on':'');b.textContent=deName(k);b.setAttribute('aria-pressed',on?'true':'false');b.addEventListener('click',()=>{const cur=state.whitelist.slice();const i=cur.indexOf(k);if(i>=0)cur.splice(i,1);else cur.push(k);setWhitelist(cur);});list.appendChild(b);}wrap.appendChild(list);}el.appendChild(wrap);}updateFilterUi();}
 function setWhitelist(next){state.whitelist=next.slice();Storage.save();renderWl();if(state.imgMode&&state.imgRawDets)applyImageFilter();}
-function applyImageFilter(){const raw=state.imgRawDets||[];const dets=filterDets(raw);state.tracks=[];Tracker.update(dets.map(d=>({...d,box:{...d.box}})));state.boxes=dets;state.hint=hintFor(raw,dets.length);state.boxShift={x:0,y:0};state.detSig=null;state.boxesAt=performance.now();updateCounter();updateDiag();draw();}
+function applyImageFilter(){const raw=state.imgRawDets||[];const dets=filterDets(raw);state.tracks=[];Tracker.updateLive(dets.map(d=>({...d,box:{...d.box}})));state.boxes=state.tracks.slice();state.hint=hintFor(raw,dets.length);state.boxShift={x:0,y:0};state.detSig=null;state.boxesAt=performance.now();updateCounter();updateDiag();draw();}
 
 // ---------- UI helpers ----------
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>t.classList.add('hidden'),2200);}
@@ -685,7 +685,7 @@ function diagText(){
     kamera:{breite:v.videoWidth,hoehe:v.videoHeight,bereit:v.readyState,spielt:!v.paused},
     bildModus:state.imgMode, upload:state.uploadMode,
     schwelle:state.scoreThreshold, maxObjekte:state.maxResults,
-    letzteMs:Math.round(state.processingMs), objekte:state.boxes.length, tracks:state.tracks.length, detsProSek:state.detectsPerSec, fps:+state.fps.toFixed(1), liveBildgroesse:LIVE_INPUT, versatzX:Math.round(state.boxShift.x), versatzY:Math.round(state.boxShift.y), hinweis:state.hint,
+    letzteMs:Math.round(state.processingMs), liveMs:Math.round(state.liveMs), detailMs:Math.round(state.detailMs), objekte:state.boxes.length, tracks:state.tracks.length, detsProSek:state.detectsPerSec, fps:+state.fps.toFixed(1), liveBildgroesse:LIVE_INPUT, versatzX:Math.round(state.boxShift.x), versatzY:Math.round(state.boxShift.y), hinweis:state.hint,
     letzterFehler:state.lastError, ungueltigeVarianten:state.badCombos, whitelist:state.whitelist.length, gesucht:state.whitelist
   };
   return 'Lens Diagnose\n'+info.zeit+'\n'+JSON.stringify(info,null,1)+'\nFehlerprotokoll ('+errCount+'):\n'+errs;
@@ -797,28 +797,28 @@ function handleWorkerMessage(e){
     if(!state.running||d.id!==state.pendingReq) return;
     clearTimeout(state.detectTimer);
     state.detectFails=0; state.lastResultAt=performance.now();
+    state.pendingReq=0;
+    state.detailMs=d.ms||state.detailMs;
     const raw=d.dets||[];
-    const dets=filterDets(raw);
     state.lastDetectW=d.w||state.lastDetectW;
     state.lastDetectH=d.h||state.lastDetectH;
-    Tracker.update(dets.map(x=>({...x,box:{...x.box}})));
     const el=liveEl();
     const sig=(state.reqSig&&state.reqSig.id===d.id)?state.reqSig.sig:null;
-    const ev=evaluateScene(sig,el);
-    const shown=ev.ok?liveDets(raw):[];
-    state.boxes=shown; state.boxesAt=performance.now();
-    state.detSig=(ev.ok&&el)?sig:null;
-    state.boxShift=(ev.ok&&el)?ev.shift:{x:0,y:0}; state.sceneBad=0; state.trackAt=0;
-    state.hint=ev.ok?hintFor(raw,shown.length):'';
+    let shift={x:0,y:0};
+    if(sig&&el){try{const cur=grabSig(el);if(cur){const sh=estimateShift(sig,cur);const edge=Math.abs(sh.dx)>=SHIFT_R||Math.abs(sh.dy)>=SHIFT_R;if(!edge&&sh.cost<=SHIFT_HIDE){const vw=el.videoWidth||state.lastDetectW||640,vh=el.videoHeight||state.lastDetectH||480;shift={x:sh.dx*vw/SIG_W,y:sh.dy*vh/SIG_H};}}}catch(e){}}
+    const shifted=raw.map(dd=>({class:dd.class,score:dd.score,box:{x:dd.box.x+shift.x,y:dd.box.y+shift.y,w:dd.box.w,h:dd.box.h}}));
+    Tracker.mergeDetail(shifted.map(x=>({...x,box:{...x.box}})));
+    state.boxes=state.tracks.slice();
+    state.boxesAt=performance.now();
+    state.hint='';
     updateCounter();
-    commonAfter(dets,d.ms,state.lastDetectW,state.lastDetectH);
-    if(!state.firstResultToasted){ state.firstResultToasted=true; toast('Erkennung läuft: '+shown.length+' Objekte'); }
+    commonAfter(state.tracks,d.ms,state.lastDetectW,state.lastDetectH);
+    if(!state.firstResultToasted){ state.firstResultToasted=true; toast('Erkennung läuft'); }
     state.detectCount++;
     const now=performance.now();
     if(!state.detectCountStart) state.detectCountStart=now;
     if(now-state.detectCountStart>=1000){ state.detectsPerSec=Math.round(state.detectCount*1000/(now-state.detectCountStart)); state.detectCount=0; state.detectCountStart=now; }
     state.detecting=false;
-    scheduleDetect();
   }
 }
 function updateProgress(p){
@@ -839,7 +839,11 @@ async function loadDfine(){
   if(state.modelSize!=='s') sizesToTry.push('s');
   const combos=[];
   const webgpu=!!navigator.gpu;
-  if(state.dtypePref==='fp32'){
+  if(state.dtypePref==='auto'){
+    if(webgpu) combos.push({device:'webgpu',dtype:'fp32'});
+    combos.push({device:'wasm',dtype:'q8'});
+    combos.push({device:'wasm',dtype:'fp32'});
+  } else if(state.dtypePref==='fp32'){
     if(webgpu) combos.push({device:'webgpu',dtype:'fp32'});
     combos.push({device:'wasm',dtype:'fp32'});
   } else if(state.dtypePref==='fp16'){
@@ -869,6 +873,7 @@ async function loadDfine(){
       }catch(e){
         if(!state.badCombos.includes(key)) state.badCombos.push(key);
         logError('loadDfine '+sz+' '+c.device+' '+c.dtype+': '+e.message);
+        if(c.device==='webgpu'){ state.switchReason='WebGPU lieferte ungültige Werte – wechsle zu WASM: '+e.message; try{toast(state.switchReason);}catch(err){} }
       }
     }
   }
@@ -881,16 +886,33 @@ function loadDfineOnce(model,device,dtype){
     terminateWorker();
     const w=createWorker(device==='wasm'||device==='cpu');
     const id=Math.random().toString(36).slice(2);
-    let settled=false,timer=0;
+    const LTIMEOUT=device==='webgpu'?5000:45000;
+    let settled=false,timer=0,phase='load';
     const finish=(fn,arg)=>{ if(settled) return; settled=true; clearTimeout(timer); w.removeEventListener('message',onMsg); w.removeEventListener('error',onErr); fn(arg); };
-    const arm=()=>{ clearTimeout(timer); timer=setTimeout(()=>{ const msg='Zeitüberschreitung beim Laden ('+device+' '+dtype+')'; terminateWorker(); finish(reject,new Error(msg)); },45000); };
+    const arm=(ms)=>{ clearTimeout(timer); timer=setTimeout(()=>{ const msg='Zeitüberschreitung beim Laden ('+device+' '+dtype+')'; terminateWorker(); finish(reject,new Error(msg)); },ms||LTIMEOUT); };
     const onMsg=(e)=>{
       const d=e.data;
       if(!d||d.id!==id) return;
       arm();
       if(d.type==='progress'){ updateProgress(d.progress); return; }
-      if(d.type==='loaded'){ finish(resolve); return; }
-      if(d.type==='error'){ finish(reject,new Error(d.message)); return; }
+      if(phase==='load'){
+        if(d.type==='loaded'){
+          phase='test';
+          const c=document.createElement('canvas'); c.width=320; c.height=320; const cc=c.getContext('2d'); cc.fillStyle='#808080'; cc.fillRect(0,0,320,320);
+          createImageBitmap(c).then(bmp=>{
+            if(settled) { try{bmp.close();}catch(e){} return; }
+            w.postMessage({type:'detect',id,imageBitmap:bmp,threshold:0.3,size:320},[bmp]);
+          }).catch(err=>finish(reject,err));
+          return;
+        }
+        if(d.type==='error'){ finish(reject,new Error(d.message)); return; }
+      } else if(phase==='test'){
+        if(d.type==='result'){
+          if(!Number.isFinite(d.ms)) { finish(reject,new Error('Ungültige Messwerte (ms)')); return; }
+          finish(resolve); return;
+        }
+        if(d.type==='error'){ finish(reject,new Error(d.message)); return; }
+      }
     };
     const onErr=(e)=>{ finish(reject,new Error('worker error: '+(e&&e.message||e))); };
     w.addEventListener('message',onMsg);
@@ -905,7 +927,7 @@ let FilesetResolver,ObjectDetector;
 async function loadMP(){if(FilesetResolver)return;const m=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/vision_bundle.mjs');FilesetResolver=m.FilesetResolver;ObjectDetector=m.ObjectDetector;}
 const wasmPath='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm';
 const modelUrl='https://storage.googleapis.com/mediapipe-tasks/object_detector/efficientdet_lite0_uint8.tflite';
-const MP={async init(){const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const delegates=isIOS?['CPU']:['GPU','CPU'];for(const del of delegates){try{const vision=await FilesetResolver.forVisionTasks(wasmPath);const det=await ObjectDetector.createFromOptions(vision,{baseOptions:{modelAssetPath:modelUrl,delegate:del},scoreThreshold:Math.max(0.05,state.scoreThreshold-0.15),maxResults:Math.max(50,state.maxResults),runningMode:'VIDEO'});state.detector=det;state.device=del;state.dtype='uint8';$('ddel').textContent=del;return true;}catch(e){logError('init '+del+': '+e.message);}}return false;},
+const MP={async init(){const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);const delegates=isIOS?['CPU']:['CPU','GPU'];for(const del of delegates){try{const vision=await FilesetResolver.forVisionTasks(wasmPath);const det=await ObjectDetector.createFromOptions(vision,{baseOptions:{modelAssetPath:modelUrl,delegate:del},scoreThreshold:Math.max(0.05,state.scoreThreshold-0.15),maxResults:Math.max(50,state.maxResults),runningMode:'VIDEO'});state.detector=det;state.device=del;state.dtype='uint8';$('ddel').textContent=del;return true;}catch(e){logError('init '+del+': '+e.message);}}return false;},
 detect(video,ts){if(!state.detector)return null;try{return state.detector.detectForVideo(video,ts);}catch(e){logError('detect: '+e.message);state.needRestart=true;return null;}},
 setOptions(){if(!state.detector)return;try{state.detector.setOptions({scoreThreshold:Math.max(0.05,state.scoreThreshold-0.15),maxResults:Math.max(50,state.maxResults)});}catch(e){}},
 close(){if(state.detector){try{state.detector.close();}catch(e){}state.detector=null;}}};
@@ -916,19 +938,27 @@ async function initDetector(){
     return await MP.init();
   }
   const ok=await loadDfine();
+  // Live detector (MediaPipe) alongside for fast classes
+  try{ await loadMP(); await MP.init(); }catch(e){ logError('MP live init: '+e.message); }
   if(!ok){
     toast('D-FINE fehlgeschlagen – wechsle zu Alt-Engine');
     state.engine='mp';
     $('engine').value='mp';
-    await loadMP();
-    return await MP.init();
+    if(!state.detector){ await loadMP(); return await MP.init(); }
+    return true;
   }
   return true;
 }
 
 // ---------- Tracker ----------
-const Tracker={iou(a,b){const ix=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x));const iy=Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));const inter=ix*iy;const union=a.w*a.h+b.w*b.h-inter;return union>0?inter/union:0;},
-update(dets){const tracks=state.tracks;const matched=new Set(),detMatched=new Set();const pairs=[];for(let i=0;i<dets.length;i++)for(let j=0;j<tracks.length;j++){const t=tracks[j];if(t.class!==dets[i].class)continue;if(t.missed>2)continue;pairs.push({i,j,iou:this.iou(dets[i].box,t.box)});}pairs.sort((a,b)=>b.iou-a.iou);for(const p of pairs){if(p.iou<0.3)continue;if(matched.has(p.j)||detMatched.has(p.i))continue;const t=tracks[p.j],d=dets[p.i];const a=0.75;t.box.x=t.box.x*(1-a)+d.box.x*a;t.box.y=t.box.y*(1-a)+d.box.y*a;t.box.w=t.box.w*(1-a)+d.box.w*a;t.box.h=t.box.h*(1-a)+d.box.h*a;t.score=t.score*0.6+d.score*0.4;t.missed=0;t.lastSeen=performance.now();matched.add(p.j);detMatched.add(p.i);}for(let i=0;i<dets.length;i++){if(detMatched.has(i))continue;const d=dets[i];state.tracks.push({id:state.nextTrackId++,class:d.class,score:d.score,box:{...d.box},missed:0,lastSeen:performance.now(),created:performance.now()});}for(let j=tracks.length-1;j>=0;j--){if(matched.has(j))continue;tracks[j].missed++;if(tracks[j].missed>2)tracks.splice(j,1);}}};
+const Tracker={
+iou(a,b){const ix=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x));const iy=Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));const inter=ix*iy;const union=a.w*a.h+b.w*b.h-inter;return union>0?inter/union:0;},
+captureTemplate(box){try{const tc=state.trackCanvas;if(!tc)return null;const srcEl=(state.uploadMode==='video'&&state.uploadedVideo)?state.uploadedVideo:video;const vw=srcEl.videoWidth||state.lastDetectW||640,vh=srcEl.videoHeight||state.lastDetectH||480;const cw=tc.width,ch=tc.height;const sx=cw/vw,sy=ch/vh;const x=Math.round(box.x*sx),y=Math.round(box.y*sy);const w=Math.max(8,Math.round(box.w*sx)),h=Math.max(8,Math.round(box.h*sy));if(x<0||y<0||x+w>cw||y+h>ch)return null;const ctx=tc.getContext('2d');const img=ctx.getImageData(x,y,w,h);const gray=new Float32Array(w*h);for(let i=0;i<w*h;i++){const p=i*4;gray[i]=img.data[p]*0.299+img.data[p+1]*0.587+img.data[p+2]*0.114;}return{w,h,data:gray};}catch(e){return null;}},
+updateLive(dets){const now=performance.now();const tracks=state.tracks;const oldLen=tracks.length;const matched=new Set(),detMatched=new Set();const pairs=[];for(let i=0;i<dets.length;i++)for(let j=0;j<tracks.length;j++){const t=tracks[j];if(t.class.toLowerCase()!==String(dets[i].class).toLowerCase())continue;pairs.push({i,j,iou:this.iou(dets[i].box,t.box)});}pairs.sort((a,b)=>b.iou-a.iou);for(const p of pairs){if(p.iou<0.3)continue;if(matched.has(p.j)||detMatched.has(p.i))continue;const t=tracks[p.j],d=dets[p.i];const dt=Math.max(0.016,(now-(t.lastSeen||now))/1000);const ncx=d.box.x+d.box.w/2,ncy=d.box.y+d.box.h/2;const ocx=t.box.x+t.box.w/2,ocy=t.box.y+t.box.h/2;const nvx=(ncx-ocx)/dt,nvy=(ncy-ocy)/dt;t.vx=(t.vx||0)*0.5+nvx*0.5;t.vy=(t.vy||0)*0.5+nvy*0.5;const a=0.65;t.box.x=t.box.x*(1-a)+d.box.x*a;t.box.y=t.box.y*(1-a)+d.box.y*a;t.box.w=t.box.w*(1-a)+d.box.w*a;t.box.h=t.box.h*(1-a)+d.box.h*a;t.score=t.score*0.4+d.score*0.6;t.missed=0;t.lastSeen=now;t.lastPredict=now;t.opacity=1;t.fadeStart=0;t.source='live';t.template=this.captureTemplate(t.box);matched.add(p.j);detMatched.add(p.i);}for(let i=0;i<dets.length;i++){if(detMatched.has(i))continue;const d=dets[i];const tr={id:state.nextTrackId++,class:d.class,score:d.score,box:{...d.box},vx:0,vy:0,missed:0,lastSeen:now,lastPredict:now,created:now,opacity:1,fadeStart:0,source:'live',template:null};tr.template=this.captureTemplate(tr.box);state.tracks.push(tr);}for(let j=0;j<oldLen;j++){if(matched.has(j))continue;tracks[j].missed=(tracks[j].missed||0)+1;if(tracks[j].missed===1)tracks[j].missedSince=now;}},
+mergeDetail(dets){const now=performance.now();const tracks=state.tracks;for(const d of dets){let best=-1,bestIou=0.35;for(let j=0;j<tracks.length;j++){if(tracks[j].class.toLowerCase()!==String(d.class).toLowerCase())continue;const v=this.iou(d.box,tracks[j].box);if(v>bestIou){bestIou=v;best=j;}}if(best>=0){const t=tracks[best];if(d.score>=t.score*0.7){const a=0.45;t.box.x=t.box.x*(1-a)+d.box.x*a;t.box.y=t.box.y*(1-a)+d.box.y*a;t.box.w=t.box.w*(1-a)+d.box.w*a;t.box.h=t.box.h*(1-a)+d.box.h*a;t.score=Math.max(t.score,d.score);t.lastSeen=now;t.missed=0;t.opacity=1;t.fadeStart=0;t.source='detail';t.template=this.captureTemplate(t.box);} }else{const tr={id:state.nextTrackId++,class:d.class,score:d.score,box:{...d.box},vx:0,vy:0,missed:0,lastSeen:now,lastPredict:now,created:now,opacity:1,fadeStart:0,source:'detail',template:null};tr.template=this.captureTemplate(tr.box);state.tracks.push(tr);}}},
+predict(){const now=performance.now();const tc=state.trackCanvas;if(tc){try{const srcEl=(state.uploadMode==='video'&&state.uploadedVideo)?state.uploadedVideo:video;if(srcEl&&(srcEl.videoWidth||srcEl.naturalWidth)){const ctx=tc.getContext('2d');ctx.drawImage(srcEl,0,0,tc.width,tc.height);}}catch(e){}}const tracks=state.tracks;for(const t of tracks){const age=now-(t.lastSeen||now);if(t.missed>0){if(!t.fadeStart)t.fadeStart=t.missedSince||now;const elapsed=(now-t.fadeStart)/1000;t.opacity=Math.max(0,1-elapsed);}else{t.opacity=1;t.fadeStart=0;}const lp=t.lastPredict||t.lastSeen||now;const dt=Math.min(0.05,Math.max(0,(now-lp)/1000));if(dt>0&&age<1200&&t.missed>=0){t.box.x+=(t.vx||0)*dt;t.box.y+=(t.vy||0)*dt;}t.lastPredict=now;if(t.template&&age>60&&age<1200&&(state.frameCounter%2===0)){this.refine(t,tc);} }for(let i=tracks.length-1;i>=0;i--){const t=tracks[i];if(t.opacity<=0.05&&t.missed>0&&(now-(t.missedSince||now))>900){tracks.splice(i,1);}}},
+refine(t,tc){try{if(!t.template||!tc)return;const ctx=tc.getContext('2d');const img=ctx.getImageData(0,0,tc.width,tc.height);const gray=new Float32Array(tc.width*tc.height);for(let i=0;i<gray.length;i++){const p=i*4;gray[i]=img.data[p]*0.299+img.data[p+1]*0.587+img.data[p+2]*0.114;}const T=t.template;const srcEl=(state.uploadMode==='video'&&state.uploadedVideo)?state.uploadedVideo:video;const vw=srcEl.videoWidth||state.lastDetectW||640,vh=srcEl.videoHeight||state.lastDetectH||480;const sx=tc.width/vw,sy=tc.height/vh;const cx=t.box.x*sx+t.box.w*sx/2;const cy=t.box.y*sy+t.box.h*sy/2;const win=12;let bestCost=Infinity,bestX=0,bestY=0,found=false;for(let dy=-win;dy<=win;dy+=4){for(let dx=-win;dx<=win;dx+=4){const x0=Math.round(cx-T.w/2+dx);const y0=Math.round(cy-T.h/2+dy);if(x0<0||y0<0||x0+T.w>tc.width||y0+T.h>tc.height)continue;let sad=0;for(let yy=0;yy<T.h;yy++){for(let xx=0;xx<T.w;xx++){const a=T.data[yy*T.w+xx];const b=gray[(y0+yy)*tc.width+(x0+xx)];sad+=Math.abs(a-b);}}sad/=(T.w*T.h);if(sad<bestCost){bestCost=sad;bestX=x0;bestY=y0;found=true;}}}if(found&&bestCost<35){const newCx=(bestX+T.w/2)/sx;const newCy=(bestY+T.h/2)/sy;const oldCx=t.box.x+t.box.w/2,oldCy=t.box.y+t.box.h/2;const corrX=newCx-oldCx,corrY=newCy-oldCy;t.box.x+=corrX;t.box.y+=corrY;const dt=0.016;t.vx=(t.vx||0)*0.7+(corrX/dt)*0.3;t.vy=(t.vy||0)*0.7+(corrY/dt)*0.3;}}catch(e){}}
+};
 
 // ---------- Rules ----------
 function pointInPoly(x,y,pts){let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i].x,yi=pts[i].y,xj=pts[j].x,yj=pts[j].y;const inter=((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi);if(inter)inside=!inside;}return inside;}
@@ -976,7 +1006,7 @@ const Rules = {
     toast('Regel: ' + name);
   }
 };
-function playBeep(){if(!$('sound').checked)return;try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.frequency.value=880;g.gain.value=0.15;o.start();o.stop(audioCtx.currentTime+0.12);}catch(e){}logError('beep: '+e.message);}
+function playBeep(){if(!$('sound').checked)return;try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);o.frequency.value=880;g.gain.value=0.15;o.start();o.stop(audioCtx.currentTime+0.12);}catch(e){logError('beep: '+(e&&e.message?e.message:e));}}
 
 // ---------- Heatmap ----------
 function initHeatmap(){state.heatmapGrid={cols:48,rows:32,data:new Float32Array(48*32)};}
@@ -990,38 +1020,16 @@ function sizeCanvas(){const dpr=Math.min(window.devicePixelRatio||1,2);const w=w
 function videoToCanvas(box){const cw=canvas.clientWidth||window.innerWidth,ch=canvas.clientHeight||window.innerHeight;if(state.imgMode&&state.imgSource){const img=state.imgSource,iw=img.naturalWidth||img.width||640,ih=img.naturalHeight||img.height||480;const scale=Math.min(cw/iw,ch/ih),ox=(cw-iw*scale)/2,oy=(ch-ih*scale)/2;return{x:box.x*scale+ox,y:box.y*scale+oy,w:box.w*scale,h:box.h*scale};}const srcEl=(state.uploadMode==='video'&&state.uploadedVideo)?state.uploadedVideo:video;const vw=srcEl.videoWidth||state.lastDetectW||640,vh=srcEl.videoHeight||state.lastDetectH||480;const scale=Math.max(cw/vw,ch/vh);const ox=(cw-vw*scale)/2,oy=(ch-vh*scale)/2;const mirrored=state.mirror;let x=box.x*scale+ox;if(mirrored)x=cw-(box.x*scale+ox)-box.w*scale;return{x,y:box.y*scale+oy,w:box.w*scale,h:box.h*scale};}
 
 // ---------- Draw ----------
-function draw(){const cw=canvas.clientWidth||window.innerWidth,ch=canvas.clientHeight||window.innerHeight;ctx.clearRect(0,0,cw,ch);if(state.imgMode&&state.imgSource){const img=state.imgSource;const iw=img.naturalWidth||img.width||640,ih=img.naturalHeight||img.height||480;const scale=Math.min(cw/iw,ch/ih);const ox=(cw-iw*scale)/2,oy=(ch-ih*scale)/2;ctx.drawImage(img,ox,oy,iw*scale,ih*scale);}if(state.heatmap&&state.heatmapGrid){const g=state.heatmapGrid;const cw2=cw/g.cols,ch2=ch/g.rows;let max=1;for(let i=0;i<g.data.length;i++)if(g.data[i]>max)max=g.data[i];for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++){const v=g.data[r*g.cols+c]/max;if(v<0.05)continue;ctx.fillStyle=`rgba(239,68,68,${Math.min(0.7,v*0.8)})`;ctx.fillRect(c*cw2,r*ch2,cw2+1,ch2+1);}}for(const z of state.zones){ctx.strokeStyle='rgba(110,231,183,.9)';ctx.lineWidth=2;ctx.fillStyle='rgba(110,231,183,.12)';ctx.beginPath();z.points.forEach((p,i)=>{const x=p.x*cw,y=p.y*ch;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});if(z.points.length>2){ctx.closePath();ctx.fill();}ctx.stroke();if(z.points.length>0){ctx.fillStyle='#6ee7b7';ctx.font='12px sans-serif';ctx.fillText(z.name||'Zone',z.points[0].x*cw+4,z.points[0].y*ch-6);}}for(const ln of state.lines){ctx.strokeStyle='rgba(251,191,36,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ln.p1.x*cw,ln.p1.y*ch);ctx.lineTo(ln.p2.x*cw,ln.p2.y*ch);ctx.stroke();ctx.fillStyle='#fbbf24';ctx.font='12px sans-serif';ctx.fillText(ln.name||'Linie',ln.p1.x*cw+4,ln.p1.y*ch-6);}if(state.drawMode&&state.drawPoints.length){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();state.drawPoints.forEach((p,i)=>{const x=p.x*cw,y=p.y*ch;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();ctx.setLineDash([]);for(const p of state.drawPoints){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x*cw,p.y*ch,4,0,Math.PI*2);ctx.fill();}}if(state.drawRect){const r=state.drawRect;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(r.x*cw,r.y*ch,r.w*cw,r.h*ch);ctx.setLineDash([]);}for(const d of state.boxes){const b=videoToCanvas(shiftedBox(d.box));ctx.strokeStyle='rgba(110,231,183,.95)';ctx.lineWidth=2;ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.fillStyle='rgba(110,231,183,.95)';ctx.font='12px sans-serif';ctx.fillText(deName(d.class),b.x+2,b.y-4);}if(state.searchTarget){for(const d of state.boxes){if(d.class!==state.searchTarget)continue;const b=videoToCanvas(shiftedBox(d.box));ctx.strokeStyle='rgba(251,191,36,1)';ctx.lineWidth=3;ctx.strokeRect(b.x-2,b.y-2,b.w+4,b.h+4);}}}
+function draw(){const cw=canvas.clientWidth||window.innerWidth,ch=canvas.clientHeight||window.innerHeight;ctx.clearRect(0,0,cw,ch);if(state.imgMode&&state.imgSource){const img=state.imgSource;const iw=img.naturalWidth||img.width||640,ih=img.naturalHeight||img.height||480;const scale=Math.min(cw/iw,ch/ih);const ox=(cw-iw*scale)/2,oy=(ch-ih*scale)/2;ctx.drawImage(img,ox,oy,iw*scale,ih*scale);}if(state.heatmap&&state.heatmapGrid){const g=state.heatmapGrid;const cw2=cw/g.cols,ch2=ch/g.rows;let max=1;for(let i=0;i<g.data.length;i++)if(g.data[i]>max)max=g.data[i];for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++){const v=g.data[r*g.cols+c]/max;if(v<0.05)continue;ctx.fillStyle=`rgba(239,68,68,${Math.min(0.7,v*0.8)})`;ctx.fillRect(c*cw2,r*ch2,cw2+1,ch2+1);}}for(const z of state.zones){ctx.strokeStyle='rgba(110,231,183,.9)';ctx.lineWidth=2;ctx.fillStyle='rgba(110,231,183,.12)';ctx.beginPath();z.points.forEach((p,i)=>{const x=p.x*cw,y=p.y*ch;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});if(z.points.length>2){ctx.closePath();ctx.fill();}ctx.stroke();if(z.points.length>0){ctx.fillStyle='#6ee7b7';ctx.font='12px sans-serif';ctx.fillText(z.name||'Zone',z.points[0].x*cw+4,z.points[0].y*ch-6);}}for(const ln of state.lines){ctx.strokeStyle='rgba(251,191,36,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ln.p1.x*cw,ln.p1.y*ch);ctx.lineTo(ln.p2.x*cw,ln.p2.y*ch);ctx.stroke();ctx.fillStyle='#fbbf24';ctx.font='12px sans-serif';ctx.fillText(ln.name||'Linie',ln.p1.x*cw+4,ln.p1.y*ch-6);}if(state.drawMode&&state.drawPoints.length){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();state.drawPoints.forEach((p,i)=>{const x=p.x*cw,y=p.y*ch;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();ctx.setLineDash([]);for(const p of state.drawPoints){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x*cw,p.y*ch,4,0,Math.PI*2);ctx.fill();}}if(state.drawRect){const r=state.drawRect;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(r.x*cw,r.y*ch,r.w*cw,r.h*ch);ctx.setLineDash([]);}for(const d of state.tracks){if((d.opacity||1)<=0.05)continue;const b=videoToCanvas(d.box);ctx.globalAlpha=d.opacity||1;ctx.strokeStyle='rgba(110,231,183,.95)';ctx.lineWidth=2;ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.fillStyle='rgba(110,231,183,.95)';ctx.font='12px sans-serif';ctx.fillText(deName(d.class),b.x+2,b.y-4);ctx.globalAlpha=1;}if(state.searchTarget){for(const d of state.tracks){if(d.class!==state.searchTarget)continue;if((d.opacity||1)<=0.05)continue;const b=videoToCanvas(d.box);ctx.strokeStyle='rgba(251,191,36,1)';ctx.lineWidth=3;ctx.strokeRect(b.x-2,b.y-2,b.w+4,b.h+4);}}}
 
 // ---------- Freshness and motion tracking of boxes ----------
 const SIG_W=96,SIG_H=54,SHIFT_R=12,SHIFT_ACCEPT=16,SHIFT_HIDE=18,LIVE_INPUT=480;
 function liveEl(){if(state.imgMode||state.uploadMode==='image')return null;if(state.uploadMode==='video')return (state.uploadedVideo&&state.uploadedVideo.readyState>=2)?state.uploadedVideo:null;return video.srcObject?video:null;}
-function hideStaleBoxes(){state.sceneBad=0;state.boxShift={x:0,y:0};state.detSig=null;state.hint='';if(!state.boxes.length&&!state.counterText)return;state.boxes=[];state.counterText='';$('counter').textContent='';updateCounter();}
+
 function grabSig(el){try{if(!el||!el.videoWidth||el.readyState<2)return null;if(!state.sigCanvas){const c=document.createElement('canvas');c.width=SIG_W;c.height=SIG_H;state.sigCanvas={c,g:c.getContext('2d',{willReadFrequently:true})};}const sg=state.sigCanvas;sg.g.drawImage(el,0,0,SIG_W,SIG_H);const d=sg.g.getImageData(0,0,SIG_W,SIG_H).data;const out=new Float32Array(SIG_W*SIG_H);let mean=0;for(let i=0,j=0;i<d.length;i+=4,j++){const v=d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114;out[j]=v;mean+=v;}mean/=out.length;for(let j=0;j<out.length;j++)out[j]-=mean;return out;}catch(e){return null;}}
 function estimateShift(a,b){const W=SIG_W,H=SIG_H,R=SHIFT_R;let best=Infinity,bx=0,by=0;for(let dy=-R;dy<=R;dy++){const y0=Math.max(0,-dy),y1=Math.min(H,H-dy);for(let dx=-R;dx<=R;dx++){const x0=Math.max(0,-dx),x1=Math.min(W,W-dx);let sum=0;for(let y=y0;y<y1;y++){let ia=y*W+x0,ib=(y+dy)*W+(x0+dx);for(let x=x0;x<x1;x++,ia++,ib++)sum+=Math.abs(a[ia]-b[ib]);}const cost=sum/((y1-y0)*(x1-x0));if(cost<best){best=cost;bx=dx;by=dy;}}}return{dx:bx,dy:by,cost:best};}
 function shiftedBox(box){const s=state.boxShift;if(!s||(!s.x&&!s.y))return box;return{x:box.x+s.x,y:box.y+s.y,w:box.w,h:box.h};}
-function evaluateScene(sig,el){if(!sig||!el)return{ok:true,shift:{x:0,y:0}};const cur=grabSig(el);if(!cur)return{ok:true,shift:{x:0,y:0}};const sh=estimateShift(sig,cur);const edge=Math.abs(sh.dx)>=SHIFT_R||Math.abs(sh.dy)>=SHIFT_R;if(edge||sh.cost>SHIFT_ACCEPT)return{ok:false,shift:{x:0,y:0}};const vw=el.videoWidth||state.lastDetectW||640,vh=el.videoHeight||state.lastDetectH||480;return{ok:true,shift:{x:sh.dx*vw/SIG_W,y:sh.dy*vh/SIG_H}};}
-function checkBoxFreshness(){
-  const el=liveEl();
-  if(!el||!state.running) return;
-  if(!state.boxes.length){ state.sceneBad=0; return; }
-  const now=performance.now();
-  const ttl=Math.max(2500,Math.min(8000,(state.processingMs||0)*3+500));
-  if(now-(state.boxesAt||0)>ttl){ hideStaleBoxes(); return; }
-  if(!state.detSig) return;
-  if(now-(state.trackAt||0)<110) return;
-  state.trackAt=now;
-  const cur=grabSig(el); if(!cur) return;
-  const sh=estimateShift(state.detSig,cur);
-  const edge=Math.abs(sh.dx)>=SHIFT_R||Math.abs(sh.dy)>=SHIFT_R;
-  if(!edge&&sh.cost<=SHIFT_ACCEPT){
-    const vw=el.videoWidth||state.lastDetectW||640, vh=el.videoHeight||state.lastDetectH||480;
-    state.boxShift={x:sh.dx*vw/SIG_W,y:sh.dy*vh/SIG_H};
-    state.sceneBad=0;
-  } else if(edge||sh.cost>SHIFT_HIDE){
-    state.sceneBad++;
-    if(state.sceneBad>=2) hideStaleBoxes();
-  }
-}
+
 
 // ---------- Counter ----------
 function updateCounter(){const c={};for(const b of state.boxes)c[b.class]=(c[b.class]||0)+1;state.counts=c;const parts=Object.keys(c).map(k=>c[k]+'× '+deName(k));let txt=parts.length?parts.join(', '):'';if(!txt&&state.hint)txt=state.hint;if(!txt&&state.running&&!state.imgMode)txt='Erkenne…';if(txt!==state.counterText){state.counterText=txt;$('counter').textContent=txt;}}
@@ -1037,7 +1045,7 @@ function commonAfter(dets,ms,vw,vh){
   if(Date.now()-state.lastChartSample>1000){state.lastChartSample=Date.now();state.chartPoints.push({t:Date.now(),n:state.tracks.length});if(state.chartPoints.length>60)state.chartPoints.shift();drawChart();}
   updateDiag();
 }
-function updateDiag(){ $('dfps').textContent=state.fps.toFixed(1)+' FPS'; $('dms').textContent=state.processingMs.toFixed(0)+' ms'; $('ddel').textContent=state.engine==='dfine'?(state.device.toUpperCase()+' '+state.dtype):(state.device+' '+state.dtype); $('dtrk').textContent=state.tracks.length+' Tracks'; $('ddets').textContent=state.detectsPerSec+' Det/s'; }
+function updateDiag(){ $('dfps').textContent=state.fps.toFixed(1)+' FPS'; $('dms').textContent='Live '+state.liveMs.toFixed(0)+' ms · Detail '+state.detailMs.toFixed(0)+' ms'; $('ddel').textContent=state.engine==='dfine'?(state.device.toUpperCase()+' '+state.dtype):(state.device+' '+state.dtype); $('dtrk').textContent=state.tracks.length+' Tracks'; $('ddets').textContent=state.detectsPerSec+' Det/s'; }
 
 // ---------- Undo ----------
 function pushUndo(){state.undoStack.push(JSON.stringify({zones:state.zones,lines:state.lines}));if(state.undoStack.length>20)state.undoStack.shift();}
@@ -1064,7 +1072,7 @@ function showTab(name){document.querySelectorAll('.sheet-tabs button').forEach(x
 document.querySelectorAll('.sheet-tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 
 // ---------- Start/Stop ----------
-async function start(keepUpload){if(state.starting||state.running)return;state.starting=true;$('start').disabled=true;hideError();if(!keepUpload){state.imgMode=false;state.imgSource=null;state.imgRawDets=null;state.uploadMode=null;if(state.uploadedVideo){try{state.uploadedVideo.pause();}catch(e){}try{state.uploadedVideo.remove();}catch(e){}state.uploadedVideo=null;}video.style.display='';state.boxes=[];state.tracks=[];state.counts={};state.counterText='';$('counter').textContent='';state.detecting=false;state.firstResultToasted=false;state.detSig=null;state.reqSig=null;state.boxShift={x:0,y:0};state.sceneBad=0;state.trackAt=0;state.hint='';}try{if(state.engine==='dfine'){if(!state.workerReady){updateLoading(true,'Modell wird geladen…',0);const ok=await loadDfine();updateLoading(false);if(!ok){showError('Modell konnte nicht geladen werden.');return;}}}else{if(!state.detector){updateLoading(true,'Modell wird geladen…',0);await loadMP();const ok=await MP.init();updateLoading(false);if(!ok){showError('Modell konnte nicht geladen werden.');return;}}}await Camera.start();state.running=true;state.lastDetect=0;state.emptyFrames=0;$('start').textContent='Stopp';$('start').classList.add('running');if(!state.whitelist.length)toast('Nichts in Gesucht gewählt – es wird nichts angezeigt.');scheduleDetect();}catch(e){logError('start: '+e.message);showError(e&&e.message?e.message:'Start fehlgeschlagen.');}finally{state.starting=false;$('start').disabled=false;}}
+async function start(keepUpload){if(state.starting||state.running)return;state.starting=true;$('start').disabled=true;hideError();if(!keepUpload){state.imgMode=false;state.imgSource=null;state.imgRawDets=null;state.uploadMode=null;if(state.uploadedVideo){try{state.uploadedVideo.pause();}catch(e){}try{state.uploadedVideo.remove();}catch(e){}state.uploadedVideo=null;}video.style.display='';state.boxes=[];state.tracks=[];state.counts={};state.counterText='';$('counter').textContent='';state.detecting=false;state.firstResultToasted=false;state.detSig=null;state.reqSig=null;state.boxShift={x:0,y:0};state.sceneBad=0;state.trackAt=0;state.hint='';}try{if(state.engine==='dfine'){if(!state.workerReady){updateLoading(true,'Modell wird geladen…',0);const ok=await loadDfine();updateLoading(false);if(!ok){showError('Modell konnte nicht geladen werden.');return;}}}else{if(!state.detector){updateLoading(true,'Modell wird geladen…',0);await loadMP();const ok=await MP.init();updateLoading(false);if(!ok){showError('Modell konnte nicht geladen werden.');return;}}}await Camera.start();state.running=true;state.lastDetect=0;state.emptyFrames=0;$('start').textContent='Stopp';$('start').classList.add('running');scheduleDetect();}catch(e){logError('start: '+e.message);showError(e&&e.message?e.message:'Start fehlgeschlagen.');}finally{state.starting=false;$('start').disabled=false;}}
 function stop(){if(!state.running)return;state.running=false;state.pendingReq=0;if(state.detectRaf){try{cancelAnimationFrame(state.detectRaf);}catch(e){}try{if(video.cancelVideoFrameCallback)video.cancelVideoFrameCallback(state.detectRaf);}catch(e){}state.detectRaf=0;}clearTimeout(state.detectTimer);state.detecting=false;Camera.stop();state.boxes=[];state.tracks=[];state.counts={};state.counterText='';$('counter').textContent='';state.detSig=null;state.reqSig=null;state.boxShift={x:0,y:0};state.sceneBad=0;state.trackAt=0;state.hint='';sizeCanvas();draw();$('start').textContent='Start';$('start').classList.remove('running');}
 
 // ---------- Camera switch ----------
@@ -1113,9 +1121,9 @@ $('fileinput').addEventListener('change',async(e)=>{
           state.imgRawDets=(res.dets||[]).map(d=>({class:d.class,score:d.score,box:{...d.box}}));
           const dets=filterDets(state.imgRawDets);
           state.lastDetectW=res.w||img.naturalWidth; state.lastDetectH=res.h||img.naturalHeight;
-          Tracker.update(dets.map(d=>({...d,box:{...d.box}})));
-          state.boxes=dets; state.hint=hintFor(state.imgRawDets,dets.length); state.detSig=null; state.boxShift={x:0,y:0}; state.boxesAt=performance.now(); updateCounter();
-          commonAfter(dets,res.ms,state.lastDetectW,state.lastDetectH);
+          Tracker.updateLive(dets.map(d=>({...d,box:{...d.box}})));
+          state.boxes=state.tracks.slice(); state.hint=hintFor(state.imgRawDets,dets.length); state.detSig=null; state.boxShift={x:0,y:0}; state.boxesAt=performance.now(); updateCounter();
+          commonAfter(state.tracks,res.ms,state.lastDetectW,state.lastDetectH);
         }catch(err){logError('img detect: '+err.message);showError('Erkennung fehlgeschlagen.');}
       } else {
         if(!state.detector){updateLoading(true,'Modell wird geladen…',0);await loadMP();const ok=await MP.init();updateLoading(false);if(!ok){showError('Modell konnte nicht geladen werden.');return;}}
@@ -1126,7 +1134,7 @@ $('fileinput').addEventListener('change',async(e)=>{
         state.imgRawDets=res&&res.detections?res.detections.map(d=>({class:d.categories[0].categoryName,score:d.categories[0].score,box:{x:d.boundingBox.originX,y:d.boundingBox.originY,w:d.boundingBox.width,h:d.boundingBox.height}})):[];
         const dets=filterDets(state.imgRawDets);
         state.lastDetectW=img.naturalWidth; state.lastDetectH=img.naturalHeight;
-        Tracker.update(dets.map(d=>({...d,box:{...d.box}})));
+        Tracker.updateLive(dets.map(d=>({...d,box:{...d.box}})));
         state.boxes=dets; state.hint=hintFor(state.imgRawDets,dets.length); state.detSig=null; state.boxShift={x:0,y:0}; state.boxesAt=performance.now(); updateCounter();
         commonAfter(dets,ms,state.lastDetectW,state.lastDetectH);
       }
@@ -1164,52 +1172,52 @@ async function detectFrame(){
   state.detectRaf=0;
   if(!state.running) return;
   if(document.hidden){ scheduleDetect(); return; }
-  if(state.detecting){ scheduleDetect(); return; }
   if(state.needRestart){
     state.needRestart=false;
     if(state.engine==='mp'){ MP.close(); (async()=>{ await loadMP(); await MP.init(); })(); }
     else { state.workerReady=false; loadDfine(); }
   }
-  state.detecting=true;
   const live=!state.imgMode&&((state.uploadMode==='video'&&state.uploadedVideo)||video.srcObject);
   const source = state.imgMode?null:((state.uploadMode==='video'&&state.uploadedVideo)?state.uploadedVideo:video);
   const el = source || video;
   let bmp=null,sig=null;
   try { bmp = await createImageBitmap(el); if(live) sig=grabSig(el); } catch(err){ logError('capture: '+err.message); }
-  if(!bmp){ state.detecting=false; scheduleDetect(); return; }
+  if(!bmp){ scheduleDetect(); return; }
   state.lastDetect=performance.now();
-  if(state.engine==='dfine'){
-    if(!state.workerReady){ try{bmp.close();}catch(e){} state.detecting=false; scheduleDetect(); return; }
-    const id=++state.reqId; state.pendingReq=id; state.detectStart=performance.now();
-    state.reqSig={id,sig};
-    state.worker.postMessage({type:'detect',id,imageBitmap:bmp,threshold:Math.max(0.05,state.scoreThreshold-0.15),size:live?LIVE_INPUT:640},[bmp]);
-    clearTimeout(state.detectTimer);
-    state.detectTimer=setTimeout(detectWatchdog,25000);
-  } else {
+  state.lastDetectW=el.videoWidth||el.naturalWidth||el.width||640;
+  state.lastDetectH=el.videoHeight||el.naturalHeight||el.height||480;
+  // Live detector (MediaPipe) runs every other frame when available
+  if(state.detector && (state.detectCount%2===0)){
     const ts=Math.round((el.currentTime||0)*1000)||Math.round(performance.now());
     const t0=performance.now();
     let res=null;
     try { res=MP.detect(el,Math.max(ts,state.lastDetect+1)); } catch(err){ logError('frame detect: '+err.message); state.needRestart=true; }
     const ms=performance.now()-t0;
+    state.liveMs=ms;
     let raw=[];
     if(res&&res.detections){ raw=res.detections.map(d=>({class:d.categories[0].categoryName,score:d.categories[0].score,box:{x:d.boundingBox.originX,y:d.boundingBox.originY,w:d.boundingBox.width,h:d.boundingBox.height}})); }
-    const dets=filterDets(raw);
-    state.lastDetectW=el.videoWidth||el.naturalWidth||el.width||640;
-    state.lastDetectH=el.videoHeight||el.naturalHeight||el.height||480;
-    Tracker.update(dets.map(d=>({...d,box:{...d.box}})));
-    const el2=live?liveEl():null;
-    const ev=live?evaluateScene(sig,el2):{ok:true,shift:{x:0,y:0}};
-    const shown=live?(ev.ok?liveDets(raw):[]):dets;
-    state.boxes=shown; state.boxesAt=performance.now(); state.detSig=(live&&ev.ok)?sig:null; state.boxShift=(live&&ev.ok)?ev.shift:{x:0,y:0}; state.sceneBad=0; state.trackAt=0;
-    state.hint=(live&&!ev.ok)?'':hintFor(raw,shown.length); updateCounter();
-    commonAfter(dets,ms,state.lastDetectW,state.lastDetectH);
-    state.detectCount++;
-    const now=performance.now();
-    if(!state.detectCountStart) state.detectCountStart=now;
-    if(now-state.detectCountStart>=1000){ state.detectsPerSec=Math.round(state.detectCount*1000/(now-state.detectCountStart)); state.detectCount=0; state.detectCountStart=now; }
-    state.detecting=false;
-    scheduleDetect();
+    const liveFiltered=raw.filter(d=>wlPass(d.class)&&d.score>=Math.max(0.05,state.scoreThreshold-0.15));
+    try{ Tracker.updateLive(liveFiltered.map(d=>({...d,box:{...d.box}}))); }catch(e){logError('tracker live: '+e.message);}
   }
+  // Detail detector (D-FINE) alongside, when engine dfine and worker free
+  if(state.engine==='dfine' && state.workerReady && state.pendingReq===0){
+    const id=++state.reqId; state.pendingReq=id; state.detectStart=performance.now();
+    state.reqSig={id,sig};
+    try{ state.worker.postMessage({type:'detect',id,imageBitmap:bmp,threshold:Math.max(0.05,state.scoreThreshold-0.15),size:live?LIVE_INPUT:640},[bmp]); bmp=null; }catch(e){ logError('worker post: '+e.message); state.pendingReq=0; }
+    clearTimeout(state.detectTimer);
+    state.detectTimer=setTimeout(detectWatchdog,25000);
+  } else {
+    try{ bmp.close(); }catch(e){}
+  }
+  state.boxes=state.tracks.slice();
+  state.boxesAt=performance.now();
+  updateCounter();
+  try{ commonAfter(state.tracks,state.liveMs||0,state.lastDetectW,state.lastDetectH); }catch(e){logError('commonAfter: '+e.message);}
+  state.detectCount++;
+  const now=performance.now();
+  if(!state.detectCountStart) state.detectCountStart=now;
+  if(now-state.detectCountStart>=1000){ state.detectsPerSec=Math.round(state.detectCount*1000/(now-state.detectCountStart)); state.detectCount=0; state.detectCountStart=now; }
+  scheduleDetect();
 }
 
 // ---------- Visibility ----------
@@ -1260,7 +1268,7 @@ $('benchmark').addEventListener('click',async()=>{
 });
 
 // ---------- Event wiring ----------
-$('start').addEventListener('click',()=>{if(state.running)stop();else start();});
+$('start').addEventListener('click',()=>{if(state.running)stop();else start();}); 
 $('heatbtn').addEventListener('click',()=>{state.heatmap=!state.heatmap;$('heatmap').checked=state.heatmap;toast(state.heatmap?'Heatmap an':'Heatmap aus');Storage.save();});
 $('undobtn').addEventListener('click',undo);
 $('drawzone').addEventListener('click',()=>{state.drawMode='zone';state.drawPoints=[];state.drawRect=null;stage.classList.add('interact');toast('Zone: auf Kamera ziehen');});
@@ -1295,7 +1303,7 @@ document.querySelector('.brand').addEventListener('click',()=>setPanel(!state.pa
 document.querySelector('.brand').style.cursor='pointer';
 
 // ---------- Render loop ----------
-function renderLoop(ts){ if(state.lastFrameTime){ const dt=ts-state.lastFrameTime; if(dt>0) state.fps=state.fps*0.9+(1000/dt)*0.1; } state.lastFrameTime=ts; if(state.running){ checkBoxFreshness(); draw(); } requestAnimationFrame(renderLoop); }
+function renderLoop(ts){ if(state.lastFrameTime){ const dt=ts-state.lastFrameTime; if(dt>0) state.fps=state.fps*0.9+(1000/dt)*0.1; } state.lastFrameTime=ts; state.frameCounter=(state.frameCounter||0)+1; if(state.running){ try{Tracker.predict();}catch(e){} state.boxes=state.tracks.slice(); updateCounter(); draw(); } requestAnimationFrame(renderLoop); }
 requestAnimationFrame(renderLoop);
 
 // ---------- Init ----------
@@ -1317,6 +1325,7 @@ requestAnimationFrame(renderLoop);
   video.classList.toggle('mirror',state.mirror);
   sizeCanvas();
   initHeatmap();
+  if(!state.trackCanvas){const c=document.createElement('canvas');c.width=160;c.height=90;state.trackCanvas=c;}
   window.addEventListener('resize',()=>{initHeatmap();sizeCanvas();});
   refreshSearchSelect();
   renderWl();
