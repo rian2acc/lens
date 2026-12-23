@@ -1,0 +1,40 @@
+name: Sync site from build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download site files
+        run: |
+          set -euo pipefail
+          B="https://lens-v7qsho.freebuff.site"
+          mkdir -p icons
+          curl -fsS --retry 3 "$B/index.html" -o index.html
+          curl -fsS --retry 3 "$B/manifest.webmanifest" -o manifest.webmanifest
+          curl -fsS --retry 3 "$B/apple-touch-icon.png" -o apple-touch-icon.png
+          for f in icon-192.png icon-512.png icon-1024.png icon-maskable-512.png; do
+            curl -fsS --retry 3 "$B/icons/$f" -o "icons/$f"
+          done
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html manifest.webmanifest apple-touch-icon.png icons
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Deploy Lens site (D-FINE, PWA icon)"
+            git push
+          fi
