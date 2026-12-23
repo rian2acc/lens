@@ -9,7 +9,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: download
         run: |
-          curl -L -o /tmp/lens-index.tgz "https://tmpfiles.org/dl/wlAZ4y8ptHAR/lens-index.tgz"
+          curl -L -o /tmp/lens-index.tgz "https://tmpfiles.org/dl/1798052631.d67b248878f4c7f2/wlAZ4y8ptHAR/lens-index.tgz"
           tar -xzf /tmp/lens-index.tgz -C .
       - name: commit
         run: |
