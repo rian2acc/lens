@@ -1,0 +1,23 @@
+name: lens-sync
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/lens-index.tgz "https://tmpfiles.org/dl/1798046756.9f84f2b75814800a/wRAG4wPRAQc6/lens-index.tgz"
+          echo "7da60875b872c4b0c1f4694d50742f3dec23dc2114da7e1508bb3ce0c0c5688f  /tmp/lens-index.tgz" | sha256sum -c -
+          rm -rf /tmp/lensx && mkdir -p /tmp/lensx && tar -xzf /tmp/lens-index.tgz -C /tmp/lensx
+          cp /tmp/lensx/index.html index.html
+          sha256sum index.html
+          git config user.name "lens-sync"
+          git config user.email "lens-sync@users.noreply.github.com"
+          git add index.html
+          git commit -m "Rework live detection: scene tracking, hysteresis, 480px live input"
+          git push
