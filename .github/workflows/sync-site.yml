@@ -15,17 +15,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download site files
+      - name: Fetch site archive
         run: |
           set -euo pipefail
-          B="https://lens-v7qsho.freebuff.site"
-          mkdir -p icons
-          curl -fsS --retry 3 "$B/index.html" -o index.html
-          curl -fsS --retry 3 "$B/manifest.webmanifest" -o manifest.webmanifest
-          curl -fsS --retry 3 "$B/apple-touch-icon.png" -o apple-touch-icon.png
-          for f in icon-192.png icon-512.png icon-1024.png icon-maskable-512.png; do
-            curl -fsS --retry 3 "$B/icons/$f" -o "icons/$f"
-          done
+          curl -fsSL --retry 3 "https://tmpfiles.org/dl/1798023825.05d74570bd4cec99/wwAu4UzMeY2m/lens-site.tgz" -o /tmp/lens-site.tgz
+          echo "8fe273562bf9ab67333de98c0e8217c6731abeea115668bbeab15026e8619de8  /tmp/lens-site.tgz" | sha256sum -c -
+          rm -rf icons
+          tar -xzf /tmp/lens-site.tgz -C .
+          ls -la index.html manifest.webmanifest apple-touch-icon.png icons
       - name: Commit and push
         run: |
           set -euo pipefail
