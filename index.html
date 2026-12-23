@@ -101,6 +101,11 @@ button{cursor:pointer;border:none;background:transparent}
 .toast{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:60;padding:8px 14px;border-radius:8px;background:var(--glass);border:1px solid var(--border);font-size:13px}
 .toast.hidden{display:none}
 
+.topbar-actions{display:flex;align-items:center;gap:6px;pointer-events:auto}
+.topbar .diag.on{background:var(--accent);color:#0a0a0c;border-color:var(--accent);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:8px 12px;border-radius:999px;border:1px solid var(--border);background:var(--card);font-size:13px;min-height:38px}
+.chip.on{background:var(--accent);color:#0a0a0c;border-color:var(--accent);font-weight:600}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 svg.icon{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
@@ -114,7 +119,10 @@ svg.icon{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;str
 
 <header class="topbar">
   <span class="brand">Lens</span>
-  <button id="diag" class="diag" type="button">Diagnose kopieren</button>
+  <div class="topbar-actions">
+    <button id="filterbtn" class="diag" type="button">Filter</button>
+    <button id="diag" class="diag" type="button">Diagnose kopieren</button>
+  </div>
 </header>
 <div id="counter" class="counter"></div>
 
@@ -189,6 +197,11 @@ svg.icon{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;str
       <div class="card"><h3>Zonen</h3><div class="list" id="zonelist2"></div></div>
     </section>
     <section id="tab-more">
+      <div class="card" id="filtercard"><h3>Filter</h3>
+        <p class="empty-hint" style="text-align:left;padding:0 0 8px">Nur gewählte Kategorien werden angezeigt. Ohne Auswahl wird alles erkannt.</p>
+        <div class="chips" id="filterchips"></div>
+        <div class="row" style="margin-top:8px;margin-bottom:0"><button id="filterall" type="button" style="padding:6px 10px;border-radius:8px;background:var(--card);border:1px solid var(--border);font-size:12px">Alle anzeigen</button><span id="filtersum" class="range-val" style="min-width:0;flex:1;text-align:left"></span></div>
+      </div>
       <div class="card"><h3>Darstellung</h3>
         <div class="toggle-row"><span>Design</span><select id="theme" style="width:auto"><option value="dark">Dunkel</option><option value="light">Hell</option></select></div>
         <div class="toggle-row"><span>Bild spiegeln</span><input id="mirror" type="checkbox"></div>
@@ -609,10 +622,13 @@ const OBJ365_DE = {
 };
 function deName(c){if(!c)return c;if(OBJ365_DE&&OBJ365_DE[c])return OBJ365_DE[c];if(CLASS_DE[c])return CLASS_DE[c];const low=String(c).toLowerCase();for(const k in OBJ365_DE){if(k.toLowerCase()===low)return OBJ365_DE[k];}return c;}
 
+const CATEGORIES=[{"id":"person","name":"Personen","labels":["Person"]},{"id":"animals","name":"Tiere","labels":["Wild Bird","Horse","Dog","Cow","Sheep","Other Fish","Duck","Cat","Elephant","Pigeon","Zebra","Giraffe","Deer","Goose","Penguin","Swan","Goldfish","Shrimp","Bear","Pig","Camel","Crab","Antelope","Parrot","Seal","Butterfly","Donkey","Lion","Dolphin","Jellyfish","Monkey","Rabbit","Yak","Scallop","Oyster","Lobster","Chicken","bird"]},{"id":"food","name":"Essen & Trinken","labels":["Bottle","Cup","Wine Glass","Plate","Bowl/Basin","Tea pot","Jug","Flask","Bread","Canned","Apple","Orange/Tangerine","Tomato","Banana","Green Vegetables","Pumpkin","Cake","Dessert","Lemon","Broccoli","Pizza","Donut","Carrot","Strawberry","Pepper","Cookies","Grape","Potato","Sausage","Egg","Candy","Cucumber","Pear","Hamburger","Onion","Green beans","Watermelon","Ice cream","French Fries","Cabbage","Hot dog","Peach","Rice","Pineapple","Mango","Corn","Lettuce","Garlic","Green Onion","Sandwich","Nuts","Plum","Kiwi fruit","Cheese","Cherry","Pasta","Avocado","Hamimelon","Mushroom","Eggplant","Coconut","Chips","Steak","Pomegranate","Meat ball","Papaya","Egg tart","Grapefruit","Radish","Baozi","French","Spring Rolls","Red Cabbage","Asparagus","Dumpling","Durian","Okra","Sushi","Noddles","Pie","Napkin","bowl","orange"]},{"id":"home","name":"Haushalt","labels":["Chair","Desk","Cabinet/shelf","Storage box","Picture/Frame","Bench","Pillow","Vase","Flower","Potted Plant","Couch","Stool","Carpet","Bed","Mirror","Clock","Lamp","Lantern","Candle","Trash bin Can","Basket","Towel","Hanger","Nightstand","Dinning Table","Coffee Table","Side Table","Toiletry","Toilet","Toilet Paper","Bathtub","Showerhead","Soap","Brush","Comb","Cosmetics","Cosmetics Mirror","Hair Dryer","Tissue","Scale","Broom","Mop","Cleaning Products","Washing Machine/Drying Machine","Awning","Fire Extinguisher","Barrel/bucket","Urinal","Toothbrush","Air Conditioner","Fan","Radiator","Cosmetics Brush/Eyeliner Pencil","Lipstick","dining table","hair drier"]},{"id":"electronics","name":"Elektronik","labels":["Monitor/TV","Speaker","Cell Phone","Camera","Laptop","Keyboard","Mouse","Microphone","Head Phone","earphone","Tablet","Telephone","Projector","Printer","Router/modem","Remote","Extension Cord","CD","Computer Box","Surveillance Camera","Tripod","Power outlet","tv"]},{"id":"kitchen","name":"Küche","labels":["Refrigerator","Oven","Gas stove","Induction Cooker","Microwave","Toaster","Dishwasher","Rice Cooker","Kettle","Coffee Machine","Blender","Extractor","Pot","Knife","Fork","Spoon","Chopsticks","Cutting/chopping Board","Sink","Faucet"]},{"id":"clothing","name":"Kleidung","labels":["Sneakers","Other Shoes","Hat","Glasses","Handbag/Satchel","Bracelet","Helmet","Gloves","Leather Shoes","Boots","Necklace","Ring","Belt","Backpack","Tie","Slippers","Sandals","High Heels","Luggage","Bow Tie","Mask","Umbrella","Wallet/Purse","Briefcase","Watch","Skating and Skiing shoes","handbag","suitcase"]},{"id":"vehicles","name":"Fahrzeuge & Verkehr","labels":["Car","Boat","SUV","Bicycle","Van","Bus","Motorcycle","Truck","Sailboat","Airplane","Train","Sports Car","Scooter","Stroller","Crane","Machinery Vehicle","Pickup Truck","Fire Truck","Heavy Truck","Ambulance","Helicopter","Carriage","Ship","Tricycle","Hoverboard","Formula 1","Rickshaw","Trolley","Traffic Light","Stop Sign","Traffic Sign","Speed Limit Sign","Crosswalk Sign","Parking meter","Street Lights","Traffic cone","Fire Hydrant"]},{"id":"leisure","name":"Sport & Freizeit","labels":["Drum","Stuffed Toy","Cymbal","Tent","Hockey Stick","Paddle","Balloon","Piano","Skateboard","Surfboard","Skiboard","Soccer","Kite","Baseball Glove","Baseball Bat","Baseball","Other Balls","Snowboard","Basketball","Billiards","Golf Club","Tennis Racket","American Football","Tennis","Swing","Slide","Frisbee","Saxophone","Trophy","Volleyball","Golf Ball","Hurdle","Fishing Rod","Medal","Flute","Trombone","Violin","Recorder","Tuba","Dumbbell","Treadmill","Game board","Target","Barbell","Table Tennis paddle","Curling","Table Tennis","Cello","Hot-air balloon","Poker Card","Cue","Guitar","Trumpet","Lifesaver","Binoculars","skis","sports ball","teddy bear"]},{"id":"office","name":"Büro & Schule","labels":["Book","Pen/Pencil","Blackboard/Whiteboard","Folder","Marker","Scissors","Stapler","Notepaper","Tape","Globe","Board Eraser","Eraser","Pencil Case","Calculator"]},{"id":"tools","name":"Werkzeug & Garten","labels":["Hammer","Screwdriver","Pliers","Shovel","Ladder","Electric Drill","Paint Brush","Tape Measure/Ruler","Chainsaw","Tong"]},{"id":"other","name":"Sonstiges","labels":[]}];
+const CAT_LOOKUP=(()=>{const m={};const known=new Set([...Object.keys(OBJ365_DE),...Object.keys(CLASS_DE)].map(k=>k.toLowerCase()));const used=new Set();for(const c of CATEGORIES){for(const l of c.labels){const k=l.toLowerCase();if(known.has(k)&&!used.has(k)){m[k]=c.id;used.add(k);}}}for(const k of known)if(!used.has(k))m[k]='other';return m;})();
+
 const MODELS={s:'onnx-community/dfine_s_obj365-ONNX',m:'onnx-community/dfine_m_obj365-ONNX',l:'onnx-community/dfine_l_obj365-ONNX',x:'onnx-community/dfine_x_obj365-ONNX'};
 
 const ERR_KEY='lens.errlog.v1';
-const state={running:false,starting:false,switching:false,panelOpen:false,facingMode:'environment',engine:'dfine',modelSize:'s',dtypePref:'auto',device:'CPU',dtype:'-',worker:null,workerReady:false,workerLoading:false,reqId:0,pendingReq:0,detectStart:0,lastDetectW:640,lastDetectH:480,detector:null,detectRaf:0,lastDetect:0,detecting:false,needRestart:false,boxes:[],tracks:[],nextTrackId:1,counts:{},counterText:'',canvasW:0,canvasH:0,canvasDpr:0,theme:'dark',mirror:false,scoreThreshold:0.5,maxResults:10,cameraId:'',searchTarget:null,drawMode:null,zones:[],lines:[],rules:[],history:[],heatmap:false,heatmapGrid:null,autoRate:true,frameSkip:1,frameCounter:0,uploadMode:null,uploadedVideo:null,imgSource:null,drawPoints:[],drawRect:null,undoStack:[],selectedZone:null,dragState:null,imgMode:false,emptyFrames:0,chartPoints:[],lastChartSample:0,lastFrameTime:0,fps:0,processingMs:0,detectCount:0,detectCountStart:0,detectsPerSec:0,onboardingSeen:false,toastTimer:null,benchRunning:false,detectTimer:null,detectFails:0,lastResultAt:0,lastError:'',firstResultToasted:false,badCombos:[]};
+const state={running:false,starting:false,switching:false,panelOpen:false,facingMode:'environment',engine:'dfine',modelSize:'s',dtypePref:'auto',device:'CPU',dtype:'-',worker:null,workerReady:false,workerLoading:false,reqId:0,pendingReq:0,detectStart:0,lastDetectW:640,lastDetectH:480,detector:null,detectRaf:0,lastDetect:0,detecting:false,needRestart:false,boxes:[],tracks:[],nextTrackId:1,counts:{},counterText:'',canvasW:0,canvasH:0,canvasDpr:0,theme:'dark',mirror:false,scoreThreshold:0.5,maxResults:10,cameraId:'',searchTarget:null,drawMode:null,zones:[],lines:[],rules:[],history:[],heatmap:false,heatmapGrid:null,autoRate:true,frameSkip:1,frameCounter:0,uploadMode:null,uploadedVideo:null,imgSource:null,drawPoints:[],drawRect:null,undoStack:[],selectedZone:null,dragState:null,imgMode:false,emptyFrames:0,chartPoints:[],lastChartSample:0,lastFrameTime:0,fps:0,processingMs:0,detectCount:0,detectCountStart:0,detectsPerSec:0,onboardingSeen:false,toastTimer:null,benchRunning:false,detectTimer:null,detectFails:0,lastResultAt:0,lastError:'',firstResultToasted:false,badCombos:[],filterCats:[]};
 const $=(id)=>document.getElementById(id);
 const video=$('video'), canvas=$('canvas'), ctx=canvas.getContext('2d'), stage=$('stage');
 
@@ -623,8 +639,14 @@ window.addEventListener('unhandledrejection',(e)=>logError('unhandled: '+(e.reas
 
 // ---------- Storage ----------
 const Storage={keys:{settings:'lens.settings.v4',history:'lens.history.v3',zones:'lens.zones.v3',rules:'lens.rules.v3'},
-save(){try{const s={theme:state.theme,mirror:state.mirror,scoreThreshold:state.scoreThreshold,maxResults:state.maxResults,heatmap:state.heatmap,autoRate:state.autoRate,sound:$('sound').checked,speech:$('speech').checked,onboardingSeen:state.onboardingSeen,engine:state.engine,modelSize:state.modelSize,dtypePref:state.dtypePref};localStorage.setItem(this.keys.settings,JSON.stringify(s));}catch(e){}try{localStorage.setItem(this.keys.zones,JSON.stringify({zones:state.zones,lines:state.lines}));}catch(e){}try{localStorage.setItem(this.keys.rules,JSON.stringify(state.rules));}catch(e){}try{localStorage.setItem(this.keys.history,JSON.stringify(state.history.slice(-500)));}catch(e){}},
-load(){try{const s=JSON.parse(localStorage.getItem(this.keys.settings)||'{}');if(s.theme)state.theme=s.theme;if(typeof s.mirror==='boolean')state.mirror=s.mirror;if(typeof s.scoreThreshold==='number')state.scoreThreshold=s.scoreThreshold;if(typeof s.maxResults==='number')state.maxResults=s.maxResults;if(typeof s.heatmap==='boolean')state.heatmap=s.heatmap;if(typeof s.autoRate==='boolean')state.autoRate=s.autoRate;if(typeof s.sound==='boolean')$('sound').checked=s.sound;if(typeof s.speech==='boolean')$('speech').checked=s.speech;if(typeof s.onboardingSeen==='boolean')state.onboardingSeen=s.onboardingSeen;if(s.engine)state.engine=s.engine;if(s.modelSize)state.modelSize=s.modelSize;if(s.dtypePref)state.dtypePref=s.dtypePref;}catch(e){}try{const z=JSON.parse(localStorage.getItem(this.keys.zones)||'{}');state.zones=z.zones||[];state.lines=z.lines||[];}catch(e){}try{state.rules=JSON.parse(localStorage.getItem(this.keys.rules)||'[]');}catch(e){}try{state.history=JSON.parse(localStorage.getItem(this.keys.history)||'[]');}catch(e){}}};
+save(){try{const s={theme:state.theme,mirror:state.mirror,scoreThreshold:state.scoreThreshold,maxResults:state.maxResults,heatmap:state.heatmap,autoRate:state.autoRate,sound:$('sound').checked,speech:$('speech').checked,onboardingSeen:state.onboardingSeen,engine:state.engine,modelSize:state.modelSize,dtypePref:state.dtypePref,filterCats:state.filterCats};localStorage.setItem(this.keys.settings,JSON.stringify(s));}catch(e){}try{localStorage.setItem(this.keys.zones,JSON.stringify({zones:state.zones,lines:state.lines}));}catch(e){}try{localStorage.setItem(this.keys.rules,JSON.stringify(state.rules));}catch(e){}try{localStorage.setItem(this.keys.history,JSON.stringify(state.history.slice(-500)));}catch(e){}},
+load(){try{const s=JSON.parse(localStorage.getItem(this.keys.settings)||'{}');if(s.theme)state.theme=s.theme;if(typeof s.mirror==='boolean')state.mirror=s.mirror;if(typeof s.scoreThreshold==='number')state.scoreThreshold=s.scoreThreshold;if(typeof s.maxResults==='number')state.maxResults=s.maxResults;if(typeof s.heatmap==='boolean')state.heatmap=s.heatmap;if(typeof s.autoRate==='boolean')state.autoRate=s.autoRate;if(typeof s.sound==='boolean')$('sound').checked=s.sound;if(typeof s.speech==='boolean')$('speech').checked=s.speech;if(typeof s.onboardingSeen==='boolean')state.onboardingSeen=s.onboardingSeen;if(s.engine)state.engine=s.engine;if(s.modelSize)state.modelSize=s.modelSize;if(s.dtypePref)state.dtypePref=s.dtypePref;if(Array.isArray(s.filterCats))state.filterCats=s.filterCats.filter(id=>CATEGORIES.some(c=>c.id===id));}catch(e){}try{const z=JSON.parse(localStorage.getItem(this.keys.zones)||'{}');state.zones=z.zones||[];state.lines=z.lines||[];}catch(e){}try{state.rules=JSON.parse(localStorage.getItem(this.keys.rules)||'[]');}catch(e){}try{state.history=JSON.parse(localStorage.getItem(this.keys.history)||'[]');}catch(e){}}};
+function categoryOf(label){return CAT_LOOKUP[String(label||'').toLowerCase()]||'other';}
+function catPass(label){return !state.filterCats.length||state.filterCats.includes(categoryOf(label));}
+function updateFilterUi(){const n=state.filterCats.length;const fb=$('filterbtn');if(fb){fb.textContent=n?'Filter ('+n+')':'Filter';fb.classList.toggle('on',n>0);}const sum=$('filtersum');if(sum){if(!n)sum.textContent='Alle Objekte';else sum.textContent=CATEGORIES.filter(c=>state.filterCats.includes(c.id)).map(c=>c.name).join(', ');}}
+function renderFilterChips(){const el=$('filterchips');if(!el)return;el.innerHTML='';for(const c of CATEGORIES){const btn=document.createElement('button');btn.type='button';const on=state.filterCats.includes(c.id);btn.className='chip'+(on?' on':'');btn.textContent=c.name;btn.setAttribute('aria-pressed',on?'true':'false');btn.addEventListener('click',()=>{const cur=state.filterCats.slice();const i=cur.indexOf(c.id);if(i>=0)cur.splice(i,1);else cur.push(c.id);setFilter(cur);});el.appendChild(btn);}updateFilterUi();}
+function setFilter(next){state.filterCats=next.slice();Storage.save();renderFilterChips();if(state.imgMode&&state.imgRawDets)applyImageFilter();}
+function applyImageFilter(){const raw=state.imgRawDets||[];const dets=raw.filter(d=>d.score>=state.scoreThreshold&&catPass(d.class));state.tracks=[];Tracker.update(dets.map(d=>({...d,box:{...d.box}})));state.boxes=dets;updateCounter();updateDiag();draw();}
 
 // ---------- UI helpers ----------
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>t.classList.add('hidden'),2200);}
@@ -653,7 +675,7 @@ function diagText(){
     bildModus:state.imgMode, upload:state.uploadMode,
     schwelle:state.scoreThreshold, maxObjekte:state.maxResults,
     letzteMs:Math.round(state.processingMs), objekte:state.boxes.length, tracks:state.tracks.length, detsProSek:state.detectsPerSec, fps:+state.fps.toFixed(1),
-    letzterFehler:state.lastError, ungueltigeVarianten:state.badCombos
+    letzterFehler:state.lastError, ungueltigeVarianten:state.badCombos, filter:state.filterCats
   };
   return 'Lens Diagnose\n'+info.zeit+'\n'+JSON.stringify(info,null,1)+'\nFehlerprotokoll ('+errCount+'):\n'+errs;
 }
@@ -761,7 +783,7 @@ function handleWorkerMessage(e){
     if(d.id!==state.pendingReq) return;
     clearTimeout(state.detectTimer);
     state.detectFails=0; state.lastResultAt=performance.now();
-    const dets=(d.dets||[]).filter(x=>x.score>=state.scoreThreshold);
+    const dets=(d.dets||[]).filter(x=>x.score>=state.scoreThreshold&&catPass(x.class));
     state.lastDetectW=d.w||state.lastDetectW;
     state.lastDetectH=d.h||state.lastDetectH;
     Tracker.update(dets.map(x=>({...x,box:{...x.box}})));
@@ -985,10 +1007,11 @@ $('handle').addEventListener('touchstart',(e)=>{touchStartY=e.touches[0].clientY
 $('handle').addEventListener('touchend',(e)=>{const dy=e.changedTouches[0].clientY-touchStartY;if(dy>60)setPanel(false);});
 $('close').addEventListener('click',()=>setPanel(false));
 $('backdrop').addEventListener('click',()=>setPanel(false));
-document.querySelectorAll('.sheet-tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.sheet-tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.sheet-content section').forEach(s=>s.classList.remove('active'));$('tab-'+b.dataset.tab).classList.add('active');}));
+function showTab(name){document.querySelectorAll('.sheet-tabs button').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));document.querySelectorAll('.sheet-content section').forEach(s=>s.classList.remove('active'));const sec=$('tab-'+name);if(sec)sec.classList.add('active');}
+document.querySelectorAll('.sheet-tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 
 // ---------- Start/Stop ----------
-async function start(keepUpload){if(state.starting||state.running)return;state.starting=true;$('start').disabled=true;hideError();if(!keepUpload){state.imgMode=false;state.imgSource=null;state.uploadMode=null;if(state.uploadedVideo){try{state.uploadedVideo.pause();}catch(e){}try{state.uploadedVideo.remove();}catch(e){}state.uploadedVideo=null;}video.style.display='';state.boxes=[];state.tracks=[];state.counts={};state.counterText='';$('counter').textContent='';state.detecting=false;state.firstResultToasted=false;}try{if(state.engine==='dfine'){if(!state.workerReady){updateLoading(true,'Modell wird geladen…',0);const ok=await loadDfine();updateLoading(false);if(!ok){showError('Modell konnte nicht geladen werden.');return;}}}else{if(!state.detector){updateLoading(true,'Modell wird geladen…',0);await loadMP();const ok=await MP.init();updateLoading(false);if(!ok){showError('Modell konnte nicht geladen werden.');return;}}}await Camera.start();state.running=true;state.lastDetect=0;state.emptyFrames=0;$('start').textContent='Stopp';$('start').classList.add('running');scheduleDetect();}catch(e){logError('start: '+e.message);showError(e&&e.message?e.message:'Start fehlgeschlagen.');}finally{state.starting=false;$('start').disabled=false;}}
+async function start(keepUpload){if(state.starting||state.running)return;state.starting=true;$('start').disabled=true;hideError();if(!keepUpload){state.imgMode=false;state.imgSource=null;state.imgRawDets=null;state.uploadMode=null;if(state.uploadedVideo){try{state.uploadedVideo.pause();}catch(e){}try{state.uploadedVideo.remove();}catch(e){}state.uploadedVideo=null;}video.style.display='';state.boxes=[];state.tracks=[];state.counts={};state.counterText='';$('counter').textContent='';state.detecting=false;state.firstResultToasted=false;}try{if(state.engine==='dfine'){if(!state.workerReady){updateLoading(true,'Modell wird geladen…',0);const ok=await loadDfine();updateLoading(false);if(!ok){showError('Modell konnte nicht geladen werden.');return;}}}else{if(!state.detector){updateLoading(true,'Modell wird geladen…',0);await loadMP();const ok=await MP.init();updateLoading(false);if(!ok){showError('Modell konnte nicht geladen werden.');return;}}}await Camera.start();state.running=true;state.lastDetect=0;state.emptyFrames=0;$('start').textContent='Stopp';$('start').classList.add('running');scheduleDetect();}catch(e){logError('start: '+e.message);showError(e&&e.message?e.message:'Start fehlgeschlagen.');}finally{state.starting=false;$('start').disabled=false;}}
 function stop(){if(!state.running)return;state.running=false;if(state.detectRaf){try{cancelAnimationFrame(state.detectRaf);}catch(e){}try{if(video.cancelVideoFrameCallback)video.cancelVideoFrameCallback(state.detectRaf);}catch(e){}state.detectRaf=0;}clearTimeout(state.detectTimer);state.detecting=false;Camera.stop();state.boxes=[];state.tracks=[];state.counts={};state.counterText='';$('counter').textContent='';sizeCanvas();draw();$('start').textContent='Start';$('start').classList.remove('running');}
 
 // ---------- Camera switch ----------
@@ -1025,7 +1048,7 @@ $('fileinput').addEventListener('change',async(e)=>{
     if(state.running)stop();
     if(state.uploadedVideo){try{state.uploadedVideo.pause();}catch(err){}try{state.uploadedVideo.remove();}catch(err){}state.uploadedVideo=null;video.style.display='';}
     state.tracks=[]; state.boxes=[]; state.counts={}; state.counterText=''; $('counter').textContent=''; state.detecting=false;
-    state.uploadMode='image'; state.imgMode=true;
+    state.uploadMode='image'; state.imgMode=true; state.imgRawDets=null;
     const url=URL.createObjectURL(f);
     const img=new Image();
     img.onload=async()=>{
@@ -1034,7 +1057,8 @@ $('fileinput').addEventListener('change',async(e)=>{
         if(!state.workerReady){updateLoading(true,'Modell wird geladen…',0);const ok=await loadDfine();updateLoading(false);if(!ok){showError('Modell konnte nicht geladen werden.');return;}}
         try{
           const res=await detectImageDfine(img);
-          const dets=(res.dets||[]).filter(d=>d.score>=state.scoreThreshold);
+          state.imgRawDets=(res.dets||[]).map(d=>({class:d.class,score:d.score,box:{...d.box}}));
+          const dets=state.imgRawDets.filter(d=>d.score>=state.scoreThreshold&&catPass(d.class));
           state.lastDetectW=res.w||img.naturalWidth; state.lastDetectH=res.h||img.naturalHeight;
           Tracker.update(dets.map(d=>({...d,box:{...d.box}})));
           state.boxes=dets; updateCounter();
@@ -1046,8 +1070,8 @@ $('fileinput').addEventListener('change',async(e)=>{
         const t0=performance.now();
         const res=MP.detect(cc,1);
         const ms=performance.now()-t0;
-        let dets=[];
-        if(res&&res.detections){ dets=res.detections.map(d=>({class:d.categories[0].categoryName,score:d.categories[0].score,box:{x:d.boundingBox.originX,y:d.boundingBox.originY,w:d.boundingBox.width,h:d.boundingBox.height}})).filter(d=>d.score>=state.scoreThreshold); }
+        state.imgRawDets=res&&res.detections?res.detections.map(d=>({class:d.categories[0].categoryName,score:d.categories[0].score,box:{x:d.boundingBox.originX,y:d.boundingBox.originY,w:d.boundingBox.width,h:d.boundingBox.height}})):[];
+        const dets=state.imgRawDets.filter(d=>d.score>=state.scoreThreshold&&catPass(d.class));
         state.lastDetectW=img.naturalWidth; state.lastDetectH=img.naturalHeight;
         Tracker.update(dets.map(d=>({...d,box:{...d.box}})));
         state.boxes=dets; updateCounter();
@@ -1060,7 +1084,7 @@ $('fileinput').addEventListener('change',async(e)=>{
   } else if(f.type.startsWith('video/')){
     if(state.running)stop();
     if(state.uploadedVideo){try{state.uploadedVideo.pause();}catch(err){}try{state.uploadedVideo.remove();}catch(err){}state.uploadedVideo=null;}
-    state.imgMode=false; state.imgSource=null; state.tracks=[]; state.boxes=[]; state.counts={}; state.counterText=''; $('counter').textContent=''; state.detecting=false;
+    state.imgMode=false; state.imgSource=null; state.imgRawDets=null; state.tracks=[]; state.boxes=[]; state.counts={}; state.counterText=''; $('counter').textContent=''; state.detecting=false;
     state.uploadMode='video';
     if(state.engine==='dfine'&&!state.workerReady){updateLoading(true,'Modell wird geladen…',0);const ok=await loadDfine();updateLoading(false);if(!ok){showError('Modell konnte nicht geladen werden.');return;}}
     if(state.engine==='mp'&&!state.detector){updateLoading(true,'Modell wird geladen…',0);await loadMP();const ok=await MP.init();updateLoading(false);if(!ok){showError('Modell konnte nicht geladen werden.');return;}}
@@ -1113,7 +1137,7 @@ async function detectFrame(){
     try { res=MP.detect(el,Math.max(ts,state.lastDetect+1)); } catch(err){ logError('frame detect: '+err.message); state.needRestart=true; }
     const ms=performance.now()-t0;
     let dets=[];
-    if(res&&res.detections){ dets=res.detections.map(d=>({class:d.categories[0].categoryName,score:d.categories[0].score,box:{x:d.boundingBox.originX,y:d.boundingBox.originY,w:d.boundingBox.width,h:d.boundingBox.height}})).filter(d=>d.score>=state.scoreThreshold); }
+    if(res&&res.detections){ dets=res.detections.map(d=>({class:d.categories[0].categoryName,score:d.categories[0].score,box:{x:d.boundingBox.originX,y:d.boundingBox.originY,w:d.boundingBox.width,h:d.boundingBox.height}})).filter(d=>d.score>=state.scoreThreshold&&catPass(d.class)); }
     state.lastDetectW=el.videoWidth||el.naturalWidth||el.width||640;
     state.lastDetectH=el.videoHeight||el.naturalHeight||el.height||480;
     Tracker.update(dets.map(d=>({...d,box:{...d.box}})));
@@ -1184,6 +1208,8 @@ $('drawline').addEventListener('click',()=>{state.drawMode='line';state.drawPoin
 $('drawdone').addEventListener('click',()=>{state.drawMode=null;state.drawPoints=[];state.drawRect=null;stage.classList.remove('interact');toast('Zeichnen beendet');});
 $('search').addEventListener('change',(e)=>{state.searchTarget=e.target.value;});
 $('searchclear').addEventListener('click',()=>{state.searchTarget=null;$('search').value='';toast('Suche zurückgesetzt');});
+$('filterbtn').addEventListener('click',()=>{setPanel(true);showTab('more');setTimeout(()=>{const el=$('filtercard');if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'});},320);});
+$('filterall').addEventListener('click',()=>{if(state.filterCats.length)setFilter([]);});
 $('ruleadd').addEventListener('click',()=>{const obj=$('ruleobj').value;const tgt=$('ruletarget').value;if(!tgt||!tgt.includes(':')){toast('Bitte Zone oder Linie wählen');return;}const [type,id]=tgt.split(':');const action=$('ruleaction').value;const cd=parseFloat($('rulecd').value)*1000;state.rules.push({id:'r'+Date.now(),objectClass:obj,targetType:type,targetId:id,action,cooldownMs:isNaN(cd)?3000:cd,lastFired:0});renderRulesList();Storage.save();toast('Regel hinzugefügt');});
 $('exportcsv').addEventListener('click',()=>{const rows=['Zeitstempel;Typ;Detail'];state.history.forEach(e=>rows.push(`${new Date(e.t).toISOString()};${e.type};${e.detail}`));const blob=new Blob([rows.join('\n')],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='lens-verlauf.csv';a.click();URL.revokeObjectURL(url);});
 $('clearhist').addEventListener('click',()=>{state.history=[];renderHistory();drawChart();Storage.save();toast('Verlauf geleert');});
@@ -1233,6 +1259,7 @@ requestAnimationFrame(renderLoop);
   initHeatmap();
   window.addEventListener('resize',()=>{initHeatmap();sizeCanvas();});
   refreshSearchSelect();
+  renderFilterChips();
   renderZonesList();
   renderRulesList();
   refreshRuleTargets();
