@@ -634,7 +634,7 @@ const CAT_LOOKUP=(()=>{const m={};const known=new Set([...Object.keys(OBJ365_DE)
 const MODELS={s:'onnx-community/dfine_s_obj365-ONNX',m:'onnx-community/dfine_m_obj365-ONNX',l:'onnx-community/dfine_l_obj365-ONNX',x:'onnx-community/dfine_x_obj365-ONNX'};
 
 const ERR_KEY='lens.errlog.v1';
-const state={running:false,starting:false,switching:false,panelOpen:false,facingMode:'environment',engine:'dfine',modelSize:'s',dtypePref:'auto',device:'CPU',dtype:'-',worker:null,workerReady:false,workerLoading:false,reqId:0,pendingReq:0,detectStart:0,lastDetectW:640,lastDetectH:480,detector:null,detectRaf:0,lastDetect:0,detecting:false,needRestart:false,boxes:[],tracks:[],nextTrackId:1,counts:{},counterText:'',canvasW:0,canvasH:0,canvasDpr:0,theme:'dark',mirror:false,scoreThreshold:0.5,maxResults:10,cameraId:'',searchTarget:null,drawMode:null,zones:[],lines:[],rules:[],history:[],heatmap:false,heatmapGrid:null,autoRate:true,frameSkip:1,frameCounter:0,uploadMode:null,uploadedVideo:null,imgSource:null,drawPoints:[],drawRect:null,undoStack:[],selectedZone:null,dragState:null,imgMode:false,emptyFrames:0,chartPoints:[],lastChartSample:0,lastFrameTime:0,fps:0,processingMs:0,detectCount:0,detectCountStart:0,detectsPerSec:0,onboardingSeen:false,toastTimer:null,benchRunning:false,detectTimer:null,detectFails:0,lastResultAt:0,lastError:'',firstResultToasted:false,badCombos:[],whitelist:[]};
+const state={running:false,starting:false,switching:false,panelOpen:false,facingMode:'environment',engine:'dfine',modelSize:'s',dtypePref:'auto',device:'CPU',dtype:'-',worker:null,workerReady:false,workerLoading:false,reqId:0,pendingReq:0,detectStart:0,lastDetectW:640,lastDetectH:480,detector:null,detectRaf:0,lastDetect:0,detecting:false,needRestart:false,boxes:[],tracks:[],nextTrackId:1,counts:{},counterText:'',canvasW:0,canvasH:0,canvasDpr:0,theme:'dark',mirror:false,scoreThreshold:0.5,maxResults:10,cameraId:'',searchTarget:null,drawMode:null,zones:[],lines:[],rules:[],history:[],heatmap:false,heatmapGrid:null,autoRate:true,frameSkip:1,frameCounter:0,uploadMode:null,uploadedVideo:null,imgSource:null,drawPoints:[],drawRect:null,undoStack:[],selectedZone:null,dragState:null,imgMode:false,emptyFrames:0,chartPoints:[],lastChartSample:0,lastFrameTime:0,fps:0,processingMs:0,detectCount:0,detectCountStart:0,detectsPerSec:0,onboardingSeen:false,toastTimer:null,benchRunning:false,detectTimer:null,detectFails:0,lastResultAt:0,lastError:'',firstResultToasted:false,badCombos:[],whitelist:[],boxesAt:0,motionPrev:null,motionAt:0,motionCanvas:null};
 const $=(id)=>document.getElementById(id);
 const video=$('video'), canvas=$('canvas'), ctx=canvas.getContext('2d'), stage=$('stage');
 
@@ -795,7 +795,7 @@ function handleWorkerMessage(e){
     state.lastDetectW=d.w||state.lastDetectW;
     state.lastDetectH=d.h||state.lastDetectH;
     Tracker.update(dets.map(x=>({...x,box:{...x.box}})));
-    state.boxes=dets;
+    state.boxes=dets; state.boxesAt=performance.now(); state.motionPrev=null; state.motionAt=0;
     updateCounter();
     commonAfter(dets,d.ms,state.lastDetectW,state.lastDetectH);
     if(!state.firstResultToasted){ state.firstResultToasted=true; toast('Erkennung läuft: '+dets.length+' Objekte'); }
@@ -978,6 +978,25 @@ function videoToCanvas(box){const cw=canvas.clientWidth||window.innerWidth,ch=ca
 // ---------- Draw ----------
 function draw(){const cw=canvas.clientWidth||window.innerWidth,ch=canvas.clientHeight||window.innerHeight;ctx.clearRect(0,0,cw,ch);if(state.imgMode&&state.imgSource){const img=state.imgSource;const iw=img.naturalWidth||img.width||640,ih=img.naturalHeight||img.height||480;const scale=Math.min(cw/iw,ch/ih);const ox=(cw-iw*scale)/2,oy=(ch-ih*scale)/2;ctx.drawImage(img,ox,oy,iw*scale,ih*scale);}if(state.heatmap&&state.heatmapGrid){const g=state.heatmapGrid;const cw2=cw/g.cols,ch2=ch/g.rows;let max=1;for(let i=0;i<g.data.length;i++)if(g.data[i]>max)max=g.data[i];for(let r=0;r<g.rows;r++)for(let c=0;c<g.cols;c++){const v=g.data[r*g.cols+c]/max;if(v<0.05)continue;ctx.fillStyle=`rgba(239,68,68,${Math.min(0.7,v*0.8)})`;ctx.fillRect(c*cw2,r*ch2,cw2+1,ch2+1);}}for(const z of state.zones){ctx.strokeStyle='rgba(110,231,183,.9)';ctx.lineWidth=2;ctx.fillStyle='rgba(110,231,183,.12)';ctx.beginPath();z.points.forEach((p,i)=>{const x=p.x*cw,y=p.y*ch;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});if(z.points.length>2){ctx.closePath();ctx.fill();}ctx.stroke();if(z.points.length>0){ctx.fillStyle='#6ee7b7';ctx.font='12px sans-serif';ctx.fillText(z.name||'Zone',z.points[0].x*cw+4,z.points[0].y*ch-6);}}for(const ln of state.lines){ctx.strokeStyle='rgba(251,191,36,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ln.p1.x*cw,ln.p1.y*ch);ctx.lineTo(ln.p2.x*cw,ln.p2.y*ch);ctx.stroke();ctx.fillStyle='#fbbf24';ctx.font='12px sans-serif';ctx.fillText(ln.name||'Linie',ln.p1.x*cw+4,ln.p1.y*ch-6);}if(state.drawMode&&state.drawPoints.length){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();state.drawPoints.forEach((p,i)=>{const x=p.x*cw,y=p.y*ch;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();ctx.setLineDash([]);for(const p of state.drawPoints){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x*cw,p.y*ch,4,0,Math.PI*2);ctx.fill();}}if(state.drawRect){const r=state.drawRect;ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.strokeRect(r.x*cw,r.y*ch,r.w*cw,r.h*ch);ctx.setLineDash([]);}for(const d of state.boxes){const b=videoToCanvas(d.box);ctx.strokeStyle='rgba(110,231,183,.95)';ctx.lineWidth=2;ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.fillStyle='rgba(110,231,183,.95)';ctx.font='12px sans-serif';ctx.fillText(deName(d.class),b.x+2,b.y-4);}if(state.searchTarget){for(const d of state.boxes){if(d.class!==state.searchTarget)continue;const b=videoToCanvas(d.box);ctx.strokeStyle='rgba(251,191,36,1)';ctx.lineWidth=3;ctx.strokeRect(b.x-2,b.y-2,b.w+4,b.h+4);}}}
 
+// ---------- Freshness of boxes ----------
+function hideStaleBoxes(){if(!state.boxes.length&&!state.counterText)return;state.boxes=[];state.counterText='';$('counter').textContent='';updateCounter();}
+function sampleMotion(){if(!video.videoWidth||video.readyState<2)return null;const w=48,h=36;if(!state.motionCanvas){const c=document.createElement('canvas');c.width=w;c.height=h;state.motionCanvas={canvas:c,ctx:c.getContext('2d',{willReadFrequently:true})};}const m=state.motionCanvas;try{m.ctx.drawImage(video,0,0,w,h);}catch(e){return null;}const d=m.ctx.getImageData(0,0,w,h).data;const g=new Float32Array(w*h);for(let i=0,j=0;i<d.length;i+=4,j++)g[j]=d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114;return g;}
+function checkBoxFreshness(){
+  const live=state.running&&!state.imgMode&&state.uploadMode!=='video'&&state.uploadMode!=='image'&&video.srcObject;
+  if(!live)return;
+  if(!state.boxes.length){state.motionPrev=null;return;}
+  const now=performance.now();
+  const ttl=Math.max(1200,Math.min(3000,(state.processingMs||0)*1.8+400));
+  if(now-(state.boxesAt||0)>ttl){hideStaleBoxes();state.motionPrev=null;return;}
+  if(now-(state.motionAt||0)<120)return;
+  state.motionAt=now;
+  const g=sampleMotion();if(!g)return;
+  if(!state.motionPrev){state.motionPrev=g;return;}
+  let sum=0;const p=state.motionPrev;for(let i=0;i<g.length;i++)sum+=Math.abs(g[i]-p[i]);
+  const diff=sum/g.length;state.motionPrev=g;
+  if(diff>=12){hideStaleBoxes();state.motionPrev=null;}
+}
+
 // ---------- Counter ----------
 function updateCounter(){const c={};for(const b of state.boxes)c[b.class]=(c[b.class]||0)+1;state.counts=c;const parts=Object.keys(c).map(k=>(c[k]>1?c[k]+' '+deName(k)+'n':c[k]+' '+deName(k)));const txt=parts.length?parts.join(', '):'';if(txt!==state.counterText){state.counterText=txt;$('counter').textContent=txt;}}
 
@@ -1149,7 +1168,7 @@ async function detectFrame(){
     state.lastDetectW=el.videoWidth||el.naturalWidth||el.width||640;
     state.lastDetectH=el.videoHeight||el.naturalHeight||el.height||480;
     Tracker.update(dets.map(d=>({...d,box:{...d.box}})));
-    state.boxes=dets; updateCounter();
+    state.boxes=dets; state.boxesAt=performance.now(); state.motionPrev=null; state.motionAt=0; updateCounter();
     commonAfter(dets,ms,state.lastDetectW,state.lastDetectH);
     state.detectCount++;
     const now=performance.now();
@@ -1243,7 +1262,7 @@ document.querySelector('.brand').addEventListener('click',()=>setPanel(!state.pa
 document.querySelector('.brand').style.cursor='pointer';
 
 // ---------- Render loop ----------
-function renderLoop(ts){ if(state.lastFrameTime){ const dt=ts-state.lastFrameTime; if(dt>0) state.fps=state.fps*0.9+(1000/dt)*0.1; } state.lastFrameTime=ts; if(state.running) draw(); requestAnimationFrame(renderLoop); }
+function renderLoop(ts){ if(state.lastFrameTime){ const dt=ts-state.lastFrameTime; if(dt>0) state.fps=state.fps*0.9+(1000/dt)*0.1; } state.lastFrameTime=ts; if(state.running){ checkBoxFreshness(); draw(); } requestAnimationFrame(renderLoop); }
 requestAnimationFrame(renderLoop);
 
 // ---------- Init ----------
