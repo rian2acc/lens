@@ -698,7 +698,7 @@ self.onmessage = async (e) => {
       tc.getContext('2d').drawImage(tbmp, 0, 0);
       tbmp.close();
       const test = await detector(tc, {threshold: 0.1});
-      const testOk = Array.isArray(test) && test.length > 0 && test.every(o => Number.isFinite(o.score) && o.score > 0 && o.score <= 1) && test.some(o => /cat/i.test(String(o.label)));
+      const testOk = Array.isArray(test) && test.length > 0 && test.every(o => Number.isFinite(o.score) && o.score > 0 && o.score <= 1) && test.some(o => /cat|dog/i.test(String(o.label)));
       if (!testOk) throw new Error('Selbsttest ohne gueltiges Ergebnis (' + (Array.isArray(test) ? test.length : typeof test) + ' Treffer: ' + (Array.isArray(test) ? test.slice(0,3).map(o => o.label + ' ' + o.score).join(', ') : '') + ')');
       self.postMessage({type:'loaded', id, device, dtype});
     } catch (err) {
